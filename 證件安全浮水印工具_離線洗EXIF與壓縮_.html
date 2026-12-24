@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-HK" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>證件安全浮水印工具 · 離線洗 EXIF 與壓縮</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"PingFang HK"', '"Noto Sans TC"', '"Microsoft JhengHei"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .safe-pb {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+
+    .checker-bg {
+      background-color: #e4e4e7;
+      background-image:
+        linear-gradient(45deg, rgba(0, 0, 0, 0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0, 0, 0, 0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.04) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .dark .checker-bg {
+      background-color: #18181b;
+      background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%);
+    }
+
+    button, label, select, input {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-full bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased transition-colors duration-200">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md">
+    <div class="mx-auto max-w-6xl px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">證件安全浮水印工具</h1>
+          <p class="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 truncate">100% 離線 · 加浮水印 · 洗 EXIF · 壓縮瘦身</p>
+        </div>
+      </div>
+
+      <button id="themeToggleBtn" type="button" aria-label="切換深色／淺色模式" class="w-10 h-10 rounded-xl flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700/80 transition-colors shrink-0">
+        <svg id="themeIconMoon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg id="themeIconSun" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-3 sm:px-6 pt-4 sm:pt-6 safe-pb space-y-5">
+
+    <!-- 隱藏檔案輸入 -->
+    <input id="fileInput" type="file" accept="image/*" class="sr-only">
+
+    <!-- 尚未揀選相片時嘅引導卡片 -->
+    <section id="emptyState" class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm p-6 sm:p-10 text-center">
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4 border border-emerald-200/70 dark:border-emerald-500/25">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+          <circle cx="8" cy="12" r="2"></circle>
+          <path d="M14 10h4M14 14h4"></path>
+        </svg>
+      </div>
+      <h2 class="text-base sm:text-lg font-bold tracking-tight">影完身份證或敏感文件，放上嚟即時加浮水印</h2>
+      <p class="mt-2 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-lg mx-auto leading-relaxed">
+        相片完全留喺你部手機／電腦入面處理，唔會上傳去任何伺服器。輸出時會透過瀏覽器原生 Canvas 重新繪製，一次過完成 <strong>加浮水印 + 洗走 EXIF（GPS/時間/型號）+ 壓縮檔案大細</strong>。
+      </p>
+
+      <div class="mt-6 flex flex-col sm:flex-row justify-center gap-2.5">
+        <label for="fileInput" class="cursor-pointer inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>從相簿揀選相片／影相</span>
+        </label>
+
+        <button id="loadDemoBtn" type="button" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 font-semibold text-sm border border-zinc-200 dark:border-zinc-700 transition-colors">
+          <span>載入模擬證件測試</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 編輯區（揀相後顯示） -->
+    <section id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.9fr)] gap-5 items-start">
+
+      <!-- 左邊：即時預覽畫布 + 資訊列 -->
+      <div class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden lg:sticky lg:top-20">
+        <div class="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/30 shrink-0">已洗 EXIF</span>
+            <span id="fileNameLabel" class="text-xs sm:text-sm font-semibold truncate">—</span>
+          </div>
+          <label for="fileInput" class="cursor-pointer shrink-0 px-3 min-h-[34px] rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-semibold flex items-center transition-colors">
+            換相
+          </label>
+        </div>
+
+        <div class="p-3 sm:p-4 checker-bg flex items-center justify-center min-h-[260px] sm:min-h-[360px]">
+          <canvas id="previewCanvas" class="max-w-full max-h-[60vh] rounded-lg shadow-md border border-zinc-300/60 dark:border-zinc-700/60"></canvas>
+        </div>
+
+        <!-- 原圖 vs 輸出檔案統計 -->
+        <div class="px-4 py-3 bg-zinc-50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div class="text-[10px] sm:text-[11px] text-zinc-500 dark:text-zinc-400">原圖大細</div>
+            <div id="origSizeLabel" class="text-xs sm:text-sm font-bold tabular-nums">—</div>
+          </div>
+          <div>
+            <div class="text-[10px] sm:text-[11px] text-zinc-500 dark:text-zinc-400">輸出尺寸</div>
+            <div id="outDimLabel" class="text-xs sm:text-sm font-bold tabular-nums">—</div>
+          </div>
+          <div>
+            <div class="text-[10px] sm:text-[11px] text-zinc-500 dark:text-zinc-400">輸出大細</div>
+            <div id="outSizeLabel" class="text-xs sm:text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">計算中…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右邊：浮水印與壓縮設定面板 -->
+      <div class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm p-4 sm:p-5 space-y-5">
+
+        <!-- 1. 浮水印文字 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="wmText" class="text-xs sm:text-sm font-bold">1. 浮水印文字</label>
+            <span class="text-[11px] text-zinc-500 dark:text-zinc-400">支援換行</span>
+          </div>
+          <textarea id="wmText" rows="2" class="w-full rounded-xl px-3 py-2.5 text-sm bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" placeholder="例如：僅供申請信用卡使用 2026-12-24">僅供申請 XXX 用途
+2026-12-24 他用無效</textarea>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-tpl="僅供申請銀行戶口使用 他用無效" class="tpl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700">開銀行戶口</button>
+            <button type="button" data-tpl="僅供租屋簽約核實身份 他用無效" class="tpl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700">租屋簽約</button>
+            <button type="button" data-tpl="僅供入職登記用途 他用無效" class="tpl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700">入職登記</button>
+            <button type="button" id="appendDateBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/30">+ 今日日期</button>
+          </div>
+        </div>
+
+        <!-- 2. 放置位置 / 排版模式 -->
+        <div class="space-y-2 pt-3 border-t border-zinc-200/80 dark:border-zinc-800">
+          <div class="text-xs sm:text-sm font-bold">2. 放置位置與排版</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="posBtnGroup">
+            <button type="button" data-pos="tile" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">全圖鋪滿</button>
+            <button type="button" data-pos="center" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">置中</button>
+            <button type="button" data-pos="top" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">頂部</button>
+            <button type="button" data-pos="bottom" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">底部</button>
+            <button type="button" data-pos="tl" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">左上角</button>
+            <button type="button" data-pos="br" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">右下角</button>
+          </div>
+        </div>
+
+        <!-- 3. 大細、角度、透明度、間距 -->
+        <div class="space-y-3.5 pt-3 border-t border-zinc-200/80 dark:border-zinc-800">
+          <div class="text-xs sm:text-sm font-bold">3. 外觀調整</div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-600 dark:text-zinc-300">字體大細</span>
+              <span id="valFontSize" class="font-bold tabular-nums">5%</span>
+            </div>
+            <input id="wmFontSize" type="range" min="2" max="14" step="0.5" value="5" class="w-full accent-emerald-600">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-600 dark:text-zinc-300">透明度</span>
+              <span id="valOpacity" class="font-bold tabular-nums">35%</span>
+            </div>
+            <input id="wmOpacity" type="range" min="10" max="90" step="5" value="35" class="w-full accent-emerald-600">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-600 dark:text-zinc-300">旋轉角度</span>
+              <span id="valAngle" class="font-bold tabular-nums">-25°</span>
+            </div>
+            <input id="wmAngle" type="range" min="-60" max="60" step="5" value="-25" class="w-full accent-emerald-600">
+          </div>
+
+          <div id="tileGapWrap">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-600 dark:text-zinc-300">鋪滿間距</span>
+              <span id="valGap" class="font-bold tabular-nums">中</span>
+            </div>
+            <input id="wmGap" type="range" min="1" max="3" step="0.2" value="1.8" class="w-full accent-emerald-600">
+          </div>
+
+          <!-- 顏色選擇 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-600 dark:text-zinc-300">浮水印顏色</span>
+              <div class="flex items-center gap-1.5">
+                <input id="wmColorPicker" type="color" value="#dc2626" aria-label="自訂浮水印顏色" class="w-7 h-7 rounded-md cursor-pointer border border-zinc-300 dark:border-zinc-700 bg-transparent p-0">
+                <span id="valColorHex" class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">#DC2626</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-color="#dc2626" aria-label="紅色" class="color-swatch w-7 h-7 rounded-full bg-red-600 border-2 border-white dark:border-zinc-900 shadow ring-1 ring-zinc-300 dark:ring-zinc-600"></button>
+              <button type="button" data-color="#2563eb" aria-label="藍色" class="color-swatch w-7 h-7 rounded-full bg-blue-600 border-2 border-white dark:border-zinc-900 shadow ring-1 ring-zinc-300 dark:ring-zinc-600"></button>
+              <button type="button" data-color="#18181b" aria-label="黑色" class="color-swatch w-7 h-7 rounded-full bg-zinc-900 border-2 border-white dark:border-zinc-900 shadow ring-1 ring-zinc-300 dark:ring-zinc-600"></button>
+              <button type="button" data-color="#ffffff" aria-label="白色" class="color-swatch w-7 h-7 rounded-full bg-white border-2 border-zinc-200 dark:border-zinc-600 shadow"></button>
+              <button type="button" data-color="#71717a" aria-label="灰色" class="color-swatch w-7 h-7 rounded-full bg-zinc-500 border-2 border-white dark:border-zinc-900 shadow ring-1 ring-zinc-300 dark:ring-zinc-600"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 壓縮與洗 EXIF 設定 -->
+        <div class="space-y-3 pt-3 border-t border-zinc-200/80 dark:border-zinc-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-bold">4. 輸出解像度與壓縮</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">輸出自動清 EXIF</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="outMaxEdge" class="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">最長邊上限</label>
+              <select id="outMaxEdge" class="w-full min-h-[40px] px-2.5 rounded-xl text-xs font-medium bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+                <option value="1200">1200px（極輕量）</option>
+                <option value="1600" selected>1600px（證件清晰）</option>
+                <option value="2048">2048px（高清）</option>
+                <option value="0">原解像度（唔縮放）</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="outQuality" class="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">JPEG 畫質：<span id="valQuality" class="font-bold text-zinc-800 dark:text-zinc-100">0.80</span></label>
+              <input id="outQuality" type="range" min="0.50" max="0.95" step="0.05" value="0.80" class="w-full mt-2 accent-emerald-600">
+            </div>
+          </div>
+        </div>
+
+        <!-- 下載 / 分享儲存按鈕 -->
+        <div class="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 flex gap-2">
+          <button id="downloadBtn" type="button" class="flex-1 min-h-[48px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm shadow-sm transition-colors inline-flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>下載／儲存安全版 JPEG</span>
+          </button>
+
+          <button id="shareBtn" type="button" class="hidden min-h-[48px] px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 font-semibold text-xs border border-zinc-200 dark:border-zinc-700 transition-colors items-center justify-center gap-1.5">
+            <span>存相簿</span>
+          </button>
+        </div>
+
+        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+          提示：全圖鋪滿並壓喺文字同頭像邊緣，最難畀人用 AI 或 Photoshop 抹走；用完記得將相簿原本嗰張無水印嘅刪走。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 浮動提示 -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 bottom-5 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 opacity-0 translate-y-2 transition-all duration-200"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const state = {
+        img: null,
+        objectUrl: null,
+        origName: 'id_card',
+        origSize: 0,
+        origW: 0,
+        origH: 0,
+        position: 'tile', // tile | center | top | bottom | tl | br
+        color: '#dc2626',
+        outBlob: null,
+        outWidth: 0,
+        outHeight: 0,
+        canShareFiles: false
+      };
+
+      let sizeTimer = null;
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeIconMoon: document.getElementById('themeIconMoon'),
+        themeIconSun: document.getElementById('themeIconSun'),
+        fileInput: document.getElementById('fileInput'),
+        loadDemoBtn: document.getElementById('loadDemoBtn'),
+        emptyState: document.getElementById('emptyState'),
+        workspace: document.getElementById('workspace'),
+        previewCanvas: document.getElementById('previewCanvas'),
+        fileNameLabel: document.getElementById('fileNameLabel'),
+        origSizeLabel: document.getElementById('origSizeLabel'),
+        outDimLabel: document.getElementById('outDimLabel'),
+        outSizeLabel: document.getElementById('outSizeLabel'),
+        wmText: document.getElementById('wmText'),
+        tplBtns: Array.from(document.querySelectorAll('.tpl-btn')),
+        appendDateBtn: document.getElementById('appendDateBtn'),
+        posBtns: Array.from(document.querySelectorAll('.pos-btn')),
+        wmFontSize: document.getElementById('wmFontSize'),
+        wmOpacity: document.getElementById('wmOpacity'),
+        wmAngle: document.getElementById('wmAngle'),
+        wmGap: document.getElementById('wmGap'),
+        tileGapWrap: document.getElementById('tileGapWrap'),
+        valFontSize: document.getElementById('valFontSize'),
+        valOpacity: document.getElementById('valOpacity'),
+        valAngle: document.getElementById('valAngle'),
+        valGap: document.getElementById('valGap'),
+        wmColorPicker: document.getElementById('wmColorPicker'),
+        valColorHex: document.getElementById('valColorHex'),
+        colorSwatches: Array.from(document.querySelectorAll('.color-swatch')),
+        outMaxEdge: document.getElementById('outMaxEdge'),
+        outQuality: document.getElementById('outQuality'),
+        valQuality: document.getElementById('valQuality'),
+        downloadBtn: document.getElementById('downloadBtn'),
+        shareBtn: document.getElementById('shareBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      function showToast(msg) {
+        dom.toast.textContent = msg;
+        dom.toast.classList.remove('opacity-0', 'translate-y-2');
+        dom.toast.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          dom.toast.classList.remove('opacity-100', 'translate-y-0');
+          dom.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2500);
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '—';
+        if (bytes < 1024) return bytes + ' B';
+        const kb = bytes / 1024;
+        if (kb < 1024) return (kb >= 100 ? kb.toFixed(0) : kb.toFixed(1)) + ' KB';
+        return (kb / 1024).toFixed(2) + ' MB';
+      }
+
+      function getTodayString() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function initTheme() {
+        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        const apply = function (isDark) {
+          document.documentElement.classList.toggle('dark', isDark);
+          dom.themeIconMoon.classList.toggle('hidden', isDark);
+          dom.themeIconSun.classList.toggle('hidden', !isDark);
+        };
+        apply(media ? media.matches : false);
+        dom.themeToggleBtn.addEventListener('click', function () {
+          apply(!document.documentElement.classList.contains('dark'));
+        });
+      }
+
+      function detectShare() {
+        try {
+          if (typeof navigator.canShare === 'function' && typeof File === 'function') {
+            const test = new File([new Uint8Array([1])], 't.jpg', { type: 'image/jpeg' });
+            state.canShareFiles = navigator.canShare({ files: [test] });
+            if (state.canShareFiles) {
+              dom.shareBtn.classList.remove('hidden');
+              dom.shareBtn.classList.add('inline-flex');
+            }
+          }
+        } catch (_) { /* 忽略 */ }
+      }
+
+      function updatePosButtons() {
+        for (let i = 0; i < dom.posBtns.length; i++) {
+          const btn = dom.posBtns[i];
+          const active = btn.getAttribute('data-pos') === state.position;
+          btn.className = 'pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all ' + (
+            active
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+              : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700'
+          );
+        }
+        dom.tileGapWrap.classList.toggle('hidden', state.position !== 'tile');
+      }
+
+      function computeOutputSize() {
+        const maxEdge = Number(dom.outMaxEdge.value);
+        let w = state.origW;
+        let h = state.origH;
+        const longest = Math.max(w, h);
+        if (maxEdge > 0 && longest > maxEdge) {
+          const scale = maxEdge / longest;
+          w = Math.max(1, Math.round(w * scale));
+          h = Math.max(1, Math.round(h * scale));
+        }
+        return { w: w, h: h };
+      }
+
+      function drawWatermarkOnCanvas(canvas, w, h) {
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { alpha: false });
+        if (!ctx || !state.img) return;
+
+        // 白底避免透明 PNG 轉 JPEG 變黑底
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(state.img, 0, 0, w, h);
+
+        const rawText = dom.wmText.value.trim();
+        if (!rawText) return;
+
+        const lines = rawText.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+        if (!lines.length) return;
+
+        const fontPct = Number(dom.wmFontSize.value) / 100;
+        const fontSize = Math.max(12, Math.round(Math.min(w, h) * fontPct));
+        const lineHeight = fontSize * 1.28;
+        const opacity = Number(dom.wmOpacity.value) / 100;
+        const angleRad = (Number(dom.wmAngle.value) * Math.PI) / 180;
+
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        ctx.fillStyle = state.color;
+        ctx.font = '700 ' + fontSize + 'px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        function drawLinesAt(cx, cy) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(angleRad);
+          const startY = -((lines.length - 1) * lineHeight) / 2;
+          for (let i = 0; i < lines.length; i++) {
+            ctx.fillText(lines[i], 0, startY + i * lineHeight);
+          }
+          ctx.restore();
+        }
+
+        if (state.position === 'tile') {
+          let maxLineW = 0;
+          for (let i = 0; i < lines.length; i++) {
+            maxLineW = Math.max(maxLineW, ctx.measureText(lines[i]).width);
+          }
+          const blockH = lines.length * lineHeight;
+          const gapFactor = Number(dom.wmGap.value);
+          const stepX = Math.max(fontSize * 3, maxLineW * (0.75 + gapFactor * 0.25) + fontSize * 1.2);
+          const stepY = Math.max(fontSize * 2.5, blockH * gapFactor + fontSize * 1.2);
+
+          const diag = Math.hypot(w, h);
+          const startX = -diag * 0.5;
+          const startY = -diag * 0.5;
+          let row = 0;
+          for (let y = startY; y < diag * 1.5; y += stepY) {
+            const offsetX = (row % 2 === 1) ? stepX / 2 : 0;
+            for (let x = startX + offsetX; x < diag * 1.5; x += stepX) {
+              drawLinesAt(x, y);
+            }
+            row++;
+          }
+        } else {
+          const padX = Math.max(fontSize * 1.5, w * 0.08);
+          const padY = Math.max(fontSize * 1.2, h * 0.08);
+          let cx = w / 2;
+          let cy = h / 2;
+          if (state.position === 'top') {
+            cy = padY + (lines.length * lineHeight) / 2;
+          } else if (state.position === 'bottom') {
+            cy = h - padY - (lines.length * lineHeight) / 2;
+          } else if (state.position === 'tl') {
+            cx = padX + fontSize * 3;
+            cy = padY + (lines.length * lineHeight) / 2;
+          } else if (state.position === 'br') {
+            cx = w - padX - fontSize * 3;
+            cy = h - padY - (lines.length * lineHeight) / 2;
+          }
+          drawLinesAt(cx, cy);
+        }
+
+        ctx.restore();
+      }
+
+      function renderPreviewAndEstimate() {
+        if (!state.img) return;
+        const size = computeOutputSize();
+        state.outWidth = size.w;
+        state.outHeight = size.h;
+
+        dom.outDimLabel.textContent = size.w + ' × ' + size.h;
+
+        // 繪製預覽畫布（限制最大邊長 1400 保持拖拉流暢）
+        const previewMax = 1400;
+        let pw = size.w;
+        let ph = size.h;
+        if (Math.max(pw, ph) > previewMax) {
+          const s = previewMax / Math.max(pw, ph);
+          pw = Math.round(pw * s);
+          ph = Math.round(ph * s);
+        }
+        drawWatermarkOnCanvas(dom.previewCanvas, pw, ph);
+
+        // 防抖動計算真實壓縮檔案大細
+        dom.outSizeLabel.textContent = '計算中…';
+        if (sizeTimer) clearTimeout(sizeTimer);
+        sizeTimer = setTimeout(function () {
+          let tmp = null;
+          try {
+            tmp = document.createElement('canvas');
+            drawWatermarkOnCanvas(tmp, size.w, size.h);
+            const q = Number(dom.outQuality.value);
+            tmp.toBlob(function (blob) {
+              if (blob) {
+                state.outBlob = blob;
+                const saved = state.origSize > 0 ? Math.round(((state.origSize - blob.size) / state.origSize) * 100) : 0;
+                dom.outSizeLabel.textContent = formatBytes(blob.size) + (saved > 0 ? ' (省 ' + saved + '%)' : '');
+              }
+              if (tmp) { tmp.width = 0; tmp.height = 0; tmp = null; }
+            }, 'image/jpeg', q);
+          } catch (_) {
+            if (tmp) { tmp.width = 0; tmp.height = 0; tmp = null; }
+            dom.outSizeLabel.textContent = '—';
+          }
+        }, 120);
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        if (state.objectUrl) {
+          URL.revokeObjectURL(state.objectUrl);
+          state.objectUrl = null;
+        }
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = function () {
+          state.img = img;
+          state.objectUrl = url;
+          state.origName = (file.name || 'id_card').replace(/\.[^.]+$/, '');
+          state.origSize = file.size;
+          state.origW = img.naturalWidth;
+          state.origH = img.naturalHeight;
+
+          dom.fileNameLabel.textContent = file.name || 'image.jpg';
+          dom.origSizeLabel.textContent = formatBytes(file.size);
+          dom.emptyState.classList.add('hidden');
+          dom.workspace.classList.remove('hidden');
+
+          updatePosButtons();
+          renderPreviewAndEstimate();
+          showToast('已載入相片並準備洗 EXIF');
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          showToast('無法讀取此相片格式');
+        };
+        img.src = url;
+      }
+
+      function generateDemoCard() {
+        const c = document.createElement('canvas');
+        c.width = 1600;
+        c.height = 1000;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 1600, 1000);
+        grad.addColorStop(0, '#e0f2fe');
+        grad.addColorStop(0.5, '#f8fafc');
+        grad.addColorStop(1, '#dcfce7');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1600, 1000);
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(24, 24, 1552, 952);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 48px "Inter", "PingFang HK", sans-serif';
+        ctx.fillText('測試用模擬證件 SAMPLE ID CARD', 80, 120);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(80, 200, 340, 440);
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText('頭像區域', 180, 430);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '600 38px "Inter", "PingFang HK", sans-serif';
+        ctx.fillText('姓名：陳大文 (CHAN TAI MAN)', 480, 280);
+        ctx.fillText('編號：A123456(7)', 480, 380);
+        ctx.fillText('簽發日期：2026-01-01', 480, 480);
+        ctx.fillText('本圖只供測試浮水印效果使用', 480, 600);
+
+        c.toBlob(function (blob) {
+          c.width = 0;
+          c.height = 0;
+          if (blob) {
+            const f = new File([blob], 'SAMPLE_ID_CARD.jpg', { type: 'image/jpeg' });
+            loadFile(f);
+          }
+        }, 'image/jpeg', 0.92);
+      }
+
+      function bindEvents() {
+        dom.fileInput.addEventListener('change', function () {
+          if (dom.fileInput.files && dom.fileInput.files[0]) {
+            loadFile(dom.fileInput.files[0]);
+            dom.fileInput.value = '';
+          }
+        });
+
+        dom.loadDemoBtn.addEventListener('click', generateDemoCard);
+
+        dom.wmText.addEventListener('input', renderPreviewAndEstimate);
+
+        for (let i = 0; i < dom.tplBtns.length; i++) {
+          dom.tplBtns[i].addEventListener('click', function () {
+            dom.wmText.value = this.getAttribute('data-tpl');
+            renderPreviewAndEstimate();
+          });
+        }
+
+        dom.appendDateBtn.addEventListener('click', function () {
+          const today = getTodayString();
+          if (dom.wmText.value.indexOf(today) === -1) {
+            dom.wmText.value = dom.wmText.value.trim() + '\n' + today;
+            renderPreviewAndEstimate();
+          }
+        });
+
+        for (let i = 0; i < dom.posBtns.length; i++) {
+          dom.posBtns[i].addEventListener('click', function () {
+            state.position = this.getAttribute('data-pos');
+            updatePosButtons();
+            renderPreviewAndEstimate();
+          });
+        }
+
+        dom.wmFontSize.addEventListener('input', function () {
+          dom.valFontSize.textContent = dom.wmFontSize.value + '%';
+          renderPreviewAndEstimate();
+        });
+
+        dom.wmOpacity.addEventListener('input', function () {
+          dom.valOpacity.textContent = dom.wmOpacity.value + '%';
+          renderPreviewAndEstimate();
+        });
+
+        dom.wmAngle.addEventListener('input', function () {
+          dom.valAngle.textContent = dom.wmAngle.value + '°';
+          renderPreviewAndEstimate();
+        });
+
+        dom.wmGap.addEventListener('input', function () {
+          const v = Number(dom.wmGap.value);
+          dom.valGap.textContent = v < 1.5 ? '密' : v > 2.2 ? '疏' : '中';
+          renderPreviewAndEstimate();
+        });
+
+        function setColor(hex) {
+          state.color = hex;
+          dom.wmColorPicker.value = hex;
+          dom.valColorHex.textContent = hex.toUpperCase();
+          renderPreviewAndEstimate();
+        }
+
+        dom.wmColorPicker.addEventListener('input', function () {
+          setColor(dom.wmColorPicker.value);
+        });
+
+        for (let i = 0; i < dom.colorSwatches.length; i++) {
+          dom.colorSwatches[i].addEventListener('click', function () {
+            setColor(this.getAttribute('data-color'));
+          });
+        }
+
+        dom.outMaxEdge.addEventListener('change', renderPreviewAndEstimate);
+
+        dom.outQuality.addEventListener('input', function () {
+          dom.valQuality.textContent = Number(dom.outQuality.value).toFixed(2);
+          renderPreviewAndEstimate();
+        });
+
+        dom.downloadBtn.addEventListener('click', function () {
+          if (!state.img) return;
+          const outName = state.origName + '_watermarked.jpg';
+          const saveBlob = function (blob) {
+            const dlUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = dlUrl;
+            a.download = outName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
+            showToast('已下載（已加浮水印及洗 EXIF）');
+          };
+
+          if (state.outBlob) {
+            saveBlob(state.outBlob);
+          } else {
+            const size = computeOutputSize();
+            const c = document.createElement('canvas');
+            drawWatermarkOnCanvas(c, size.w, size.h);
+            c.toBlob(function (blob) {
+              c.width = 0;
+              c.height = 0;
+              if (blob) saveBlob(blob);
+            }, 'image/jpeg', Number(dom.outQuality.value));
+          }
+        });
+
+        dom.shareBtn.addEventListener('click', async function () {
+          if (!state.outBlob) return;
+          try {
+            const file = new File([state.outBlob], state.origName + '_watermarked.jpg', { type: 'image/jpeg' });
+            await navigator.share({ files: [file], title: file.name });
+          } catch (_) { /* 用戶取消分享 */ }
+        });
+
+        window.addEventListener('pagehide', function () {
+          if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+        });
+      }
+
+      initTheme();
+      detectShare();
+      updatePosButtons();
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
