@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#7c3aed" id="metaThemeColor">
+  <title>多人即時同步塗鴉白板</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --surface-soft: #fafafa;
+      --surface-muted: #f4f4f5;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-muted: #52525b;
+      --text-subtle: #71717a;
+      --accent: #7c3aed;
+      --accent-soft: #f5f3ff;
+      --accent-border: #ddd6fe;
+      --accent-text: #6d28d9;
+      --ok-soft: #ecfdf5;
+      --ok-text: #047857;
+      --primary: #18181b;
+      --primary-text: #ffffff;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --header-bg: rgba(255, 255, 255, 0.9);
+      color-scheme: light;
+    }
+
+    html.dark {
+      --bg: #09090b;
+      --surface: #18181b;
+      --surface-soft: #131316;
+      --surface-muted: #27272a;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --text-muted: #d4d4d8;
+      --text-subtle: #a1a1aa;
+      --accent: #8b5cf6;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --accent-border: rgba(139, 92, 246, 0.36);
+      --accent-text: #c4b5fd;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --ok-text: #6ee7b7;
+      --primary: #f4f4f5;
+      --primary-text: #09090b;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --header-bg: rgba(24, 24, 27, 0.9);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      font-size: 14px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    svg { display: block; flex-shrink: 0; }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner { max-width: 1080px; margin: 0 auto; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-left, .header-right { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+    .title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 10px 12px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow-sm); }
+
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .btn { min-height: 36px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+    .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+    .badge-ok { background: var(--ok-soft); color: var(--ok-text); border-color: transparent; }
+
+    .swatch { width: 26px; height: 26px; border-radius: 999px; border: 2px solid var(--border-strong); padding: 0; }
+    .swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); transform: scale(1.1); }
+    input[type="color"] { width: 30px; height: 28px; border: 1px solid var(--border-strong); border-radius: 7px; padding: 1px; background: var(--surface); }
+
+    .board-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .board-canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      touch-action: none;
+      cursor: crosshair;
+      background: #ffffff;
+    }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(9, 9, 11, 0.65); display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+    .qr-wrap { margin: 0 auto; padding: 10px; background: #ffffff; border-radius: 12px; border: 1px solid var(--border); }
+    .qr-wrap canvas { display: block; width: 180px; height: 180px; image-rendering: pixelated; }
+    .room-code { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 800; letter-spacing: 0.14em; color: var(--accent-text); }
+    .input { width: 100%; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-soft); font-family: ui-monospace, monospace; font-weight: 700; text-align: center; text-transform: uppercase; letter-spacing: 0.12em; outline: none; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px); z-index: 70; max-width: calc(100% - 24px);
+      padding: 10px 16px; border-radius: 12px; background: #18181b; color: #fff;
+      font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { background: #047857 !important; color: #fff !important; }
+    .toast.error { background: #dc2626 !important; color: #fff !important; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁" title="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">多人即時同步塗鴉白板</h1>
+          <p class="subtitle">#57 · WebRTC 同步 · 支援一對多同時畫畫</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button id="inviteBtn" type="button" class="btn btn-accent">開房／邀請</button>
+        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色或淺色模式">
+          <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 繪圖工具列 -->
+    <section class="card row">
+      <div class="group">
+        <button type="button" class="swatch active" data-color="#18181b" style="background:#18181b;" aria-label="黑色筆"></button>
+        <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626;" aria-label="紅色筆"></button>
+        <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb;" aria-label="藍色筆"></button>
+        <button type="button" class="swatch" data-color="#059669" style="background:#059669;" aria-label="綠色筆"></button>
+        <button type="button" class="swatch" data-color="#d97706" style="background:#d97706;" aria-label="橙色筆"></button>
+        <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed;" aria-label="紫色筆"></button>
+        <input id="colorPicker" type="color" value="#18181b" aria-label="自訂筆色">
+        <button id="eraserBtn" type="button" class="btn">擦膠</button>
+      </div>
+
+      <div class="group">
+        <span style="font-size:11.5px;color:var(--text-subtle);">粗幼 <strong id="widthVal" class="tabular">6</strong></span>
+        <input id="widthSlider" type="range" min="2" max="28" step="1" value="6" style="width:90px;accent-color:var(--accent);">
+        <button id="bgToggleBtn" type="button" class="btn">黑板底</button>
+        <button id="undoBtn" type="button" class="btn">復原</button>
+        <button id="clearBtn" type="button" class="btn" style="color:#dc2626;">清空</button>
+        <button id="saveBtn" type="button" class="btn btn-primary">儲存 PNG</button>
+      </div>
+    </section>
+
+    <div class="row" style="padding:0 4px;">
+      <span id="roomBadge" class="badge">單機繪圖模式（撳「開房／邀請」即可同步）</span>
+      <span id="onlineBadge" class="badge tabular">1 人在線</span>
+    </div>
+
+    <!-- 白板畫布（邏輯解析度 1200×800，跨手機／電腦精準對齊） -->
+    <section class="board-frame">
+      <canvas id="boardCanvas" class="board-canvas" width="1200" height="800"></canvas>
+    </section>
+  </main>
+
+  <!-- 房間邀請 Modal -->
+  <div id="roomModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="白板房間與邀請">
+    <div class="modal-card">
+      <div class="row">
+        <strong style="font-size:15px;">同步白板房間</strong>
+        <button id="closeModalBtn" type="button" class="btn">關閉</button>
+      </div>
+      <div class="qr-wrap">
+        <canvas id="qrCanvas" width="180" height="180"></canvas>
+      </div>
+      <div id="myCodeLabel" class="room-code">------</div>
+      <button id="copyLinkBtn" type="button" class="btn btn-accent">複製邀請連結</button>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;gap:6px;">
+        <input id="joinCodeInput" type="text" maxlength="6" class="input" placeholder="輸入朋友房號">
+        <button id="joinBtn" type="button" class="btn btn-primary" style="flex-shrink:0;">加入</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const PEER_PREFIX = 'hkt-board-';
+      const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const BOARD_W = 1200;
+      const BOARD_H = 800;
+
+      const state = {
+        strokes: [],         // [{ id, color, width, eraser, pts: [[x,y], ...] }]
+        strokeMap: {},       // id -> stroke object
+        bg: '#ffffff',
+        penColor: '#18181b',
+        eraser: false,
+        drawingStroke: null,
+        myTag: Math.random().toString(36).slice(2, 6),
+        seq: 1,
+
+        // P2P 狀態
+        peer: null,
+        role: 'solo',        // 'solo' | 'host' | 'guest'
+        roomCode: '',
+        hostConn: null,
+        guestConns: {},      // peerId -> conn
+        themeOverride: null
+      };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        iconMoon: document.getElementById('iconMoon'),
+        iconSun: document.getElementById('iconSun'),
+        metaThemeColor: document.getElementById('metaThemeColor'),
+        inviteBtn: document.getElementById('inviteBtn'),
+        swatches: Array.from(document.querySelectorAll('.swatch')),
+        colorPicker: document.getElementById('colorPicker'),
+        eraserBtn: document.getElementById('eraserBtn'),
+        widthSlider: document.getElementById('widthSlider'),
+        widthVal: document.getElementById('widthVal'),
+        bgToggleBtn: document.getElementById('bgToggleBtn'),
+        undoBtn: document.getElementById('undoBtn'),
+        clearBtn: document.getElementById('clearBtn'),
+        saveBtn: document.getElementById('saveBtn'),
+        roomBadge: document.getElementById('roomBadge'),
+        onlineBadge: document.getElementById('onlineBadge'),
+        boardCanvas: document.getElementById('boardCanvas'),
+        roomModal: document.getElementById('roomModal'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+        qrCanvas: document.getElementById('qrCanvas'),
+        myCodeLabel: document.getElementById('myCodeLabel'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'),
+        joinCodeInput: document.getElementById('joinCodeInput'),
+        joinBtn: document.getElementById('joinBtn'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      const ctx = dom.boardCanvas.getContext('2d');
+
+      function showToast(msg, type) {
+        dom.toastBanner.textContent = msg;
+        dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, type === 'error' ? 3500 : 2000);
+      }
+
+      function genCode() {
+        const arr = new Uint8Array(6);
+        crypto.getRandomValues(arr);
+        let s = '';
+        for (let i = 0; i < 6; i++) s += CODE_CHARS.charAt(arr[i] % CODE_CHARS.length);
+        return s;
+      }
+
+      function copyTextSafe(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function getShareUrl() {
+        return location.origin + location.pathname + '?room=' + state.roomCode;
+      }
+
+      function drawQr(text) {
+        const c = dom.qrCanvas;
+        const qctx = c.getContext('2d');
+        qctx.fillStyle = '#ffffff'; qctx.fillRect(0, 0, c.width, c.height);
+        if (typeof window.qrcode !== 'function') return;
+        const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+        const count = qr.getModuleCount();
+        const cell = Math.floor(c.width / (count + 4));
+        const off = Math.floor((c.width - cell * count) / 2);
+        qctx.fillStyle = '#111827';
+        for (let r = 0; r < count; r++) {
+          for (let col = 0; col < count; col++) if (qr.isDark(r, col)) qctx.fillRect(off + col * cell, off + r * cell, cell, cell);
+        }
+      }
+
+      /* 繪製邏輯 */
+      function drawStrokeOnCtx(stroke) {
+        if (!stroke || !stroke.pts || !stroke.pts.length) return;
+        ctx.save();
+        ctx.strokeStyle = stroke.eraser ? state.bg : stroke.color;
+        ctx.fillStyle = stroke.eraser ? state.bg : stroke.color;
+        ctx.lineWidth = Math.max(1.5, stroke.width * BOARD_W);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (stroke.pts.length === 1) {
+          ctx.beginPath();
+          ctx.arc(stroke.pts[0][0] * BOARD_W, stroke.pts[0][1] * BOARD_H, ctx.lineWidth / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(stroke.pts[0][0] * BOARD_W, stroke.pts[0][1] * BOARD_H);
+          for (let i = 1; i < stroke.pts.length; i++) ctx.lineTo(stroke.pts[i][0] * BOARD_W, stroke.pts[i][1] * BOARD_H);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function redrawAll() {
+        ctx.fillStyle = state.bg;
+        ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+        for (let i = 0; i < state.strokes.length; i++) drawStrokeOnCtx(state.strokes[i]);
+        dom.bgToggleBtn.textContent = state.bg === '#ffffff' ? '黑板底' : '白板底';
+      }
+
+      function addStrokeObject(stroke) {
+        if (state.strokeMap[stroke.id]) return;
+        state.strokes.push(stroke);
+        state.strokeMap[stroke.id] = stroke;
+        drawStrokeOnCtx(stroke);
+      }
+
+      function removeStrokeById(id) {
+        if (!state.strokeMap[id]) return;
+        delete state.strokeMap[id];
+        state.strokes = state.strokes.filter(function (s) { return s.id !== id; });
+        redrawAll();
+      }
+
+      /* 廣播訊息（Host 轉發畀所有 Guest） */
+      function sendMsg(msg, excludePeerId) {
+        if (state.role === 'host') {
+          const ids = Object.keys(state.guestConns);
+          for (let i = 0; i < ids.length; i++) {
+            const c = state.guestConns[ids[i]];
+            if (ids[i] !== excludePeerId && c && c.open) c.send(msg);
+          }
+        } else if (state.role === 'guest' && state.hostConn && state.hostConn.open) {
+          state.hostConn.send(msg);
+        }
+      }
+
+      function updateStatusUI() {
+        if (state.role === 'solo') {
+          dom.roomBadge.textContent = '單機繪圖模式';
+          dom.roomBadge.className = 'badge';
+          dom.onlineBadge.textContent = '1 人在線';
+        } else if (state.role === 'host') {
+          const guests = Object.keys(state.guestConns).filter(function (k) { return state.guestConns[k].open; }).length;
+          dom.roomBadge.textContent = '房主：' + state.roomCode;
+          dom.roomBadge.className = 'badge badge-ok';
+          dom.onlineBadge.textContent = (guests + 1) + ' 人同步中';
+        } else {
+          dom.roomBadge.textContent = '已加入：' + state.roomCode;
+          dom.roomBadge.className = 'badge badge-ok';
+          dom.onlineBadge.textContent = '同步中 ✓';
+        }
+      }
+
+      function handleRemoteMsg(msg, fromPeerId) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'sync') {
+          state.bg = msg.bg || '#ffffff';
+          state.strokes = [];
+          state.strokeMap = {};
+          const list = msg.strokes || [];
+          for (let i = 0; i < list.length; i++) {
+            state.strokes.push(list[i]);
+            state.strokeMap[list[i].id] = list[i];
+          }
+          redrawAll();
+          return;
+        }
+        if (msg.type === 'stroke-start' && msg.stroke) {
+          addStrokeObject(msg.stroke);
+        } else if (msg.type === 'stroke-pt' && state.strokeMap[msg.id]) {
+          const st = state.strokeMap[msg.id];
+          st.pts.push(msg.pt);
+          drawStrokeOnCtx(st);
+        } else if (msg.type === 'undo') {
+          removeStrokeById(msg.id);
+        } else if (msg.type === 'clear') {
+          state.strokes = []; state.strokeMap = {}; redrawAll();
+        } else if (msg.type === 'bg') {
+          state.bg = msg.bg || '#ffffff'; redrawAll();
+        }
+        if (state.role === 'host') sendMsg(msg, fromPeerId);
+      }
+
+      function startHostRoom(openModal) {
+        if (!window.Peer) { showToast('未能載入 PeerJS，請確認已上網', 'error'); return; }
+        if (state.role === 'host' && state.peer && state.peer.open) {
+          if (openModal) { drawQr(getShareUrl()); dom.roomModal.classList.remove('hidden'); }
+          return;
+        }
+        if (state.peer) { try { state.peer.destroy(); } catch (_) {} }
+        state.guestConns = {};
+        state.role = 'host';
+        state.roomCode = genCode();
+        dom.myCodeLabel.textContent = state.roomCode;
+        drawQr(getShareUrl());
+        if (openModal) dom.roomModal.classList.remove('hidden');
+
+        const peer = new window.Peer(PEER_PREFIX + state.roomCode, {
+          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+        });
+        state.peer = peer;
+        peer.on('open', function () { updateStatusUI(); showToast('已開房：' + state.roomCode, 'success'); });
+        peer.on('connection', function (conn) {
+          conn.on('open', function () {
+            state.guestConns[conn.peer] = conn;
+            conn.send({ type: 'sync', strokes: state.strokes, bg: state.bg });
+            updateStatusUI();
+            showToast('有新朋友加入咗白板！', 'success');
+          });
+          conn.on('data', function (d) { handleRemoteMsg(d, conn.peer); });
+          conn.on('close', function () { delete state.guestConns[conn.peer]; updateStatusUI(); });
+        });
+        peer.on('error', function (err) {
+          if (err && err.type === 'unavailable-id') startHostRoom(false);
+        });
+      }
+
+      function joinRoom(raw) {
+        if (!window.Peer) { showToast('未能載入 PeerJS，請確認已上網', 'error'); return; }
+        const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length < 4) { showToast('請輸入有效房號', 'error'); return; }
+        if (state.peer) { try { state.peer.destroy(); } catch (_) {} }
+        state.role = 'guest';
+        state.roomCode = code;
+        dom.roomModal.classList.add('hidden');
+        showToast('正在加入白板 ' + code + ' …');
+
+        const peer = new window.Peer(undefined, {
+          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+        });
+        state.peer = peer;
+        peer.on('open', function () {
+          const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+          state.hostConn = conn;
+          conn.on('open', function () { updateStatusUI(); showToast('成功加入同步白板！', 'success'); });
+          conn.on('data', function (d) { handleRemoteMsg(d, conn.peer); });
+          conn.on('close', function () { state.role = 'solo'; updateStatusUI(); showToast('與房主斷開連線'); });
+        });
+        peer.on('error', function () {
+          showToast('搵唔到房間 ' + code, 'error');
+          state.role = 'solo'; updateStatusUI();
+        });
+      }
+
+      /* 畫布指標事件 */
+      function getNorm(e) {
+        const rect = dom.boardCanvas.getBoundingClientRect();
+        return [
+          Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+          Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+        ];
+      }
+
+      dom.boardCanvas.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        const pt = getNorm(e);
+        const stroke = {
+          id: state.myTag + '_' + (state.seq++),
+          color: state.penColor,
+          width: Number(dom.widthSlider.value) / BOARD_W,
+          eraser: state.eraser,
+          pts: [pt]
+        };
+        state.drawingStroke = stroke;
+        addStrokeObject(stroke);
+        sendMsg({ type: 'stroke-start', stroke: stroke });
+        if (dom.boardCanvas.setPointerCapture) { try { dom.boardCanvas.setPointerCapture(e.pointerId); } catch (_) {} }
+      });
+
+      dom.boardCanvas.addEventListener('pointermove', function (e) {
+        if (!state.drawingStroke) return;
+        e.preventDefault();
+        const pt = getNorm(e);
+        state.drawingStroke.pts.push(pt);
+        drawStrokeOnCtx(state.drawingStroke);
+        sendMsg({ type: 'stroke-pt', id: state.drawingStroke.id, pt: pt });
+      });
+
+      function endDraw(e) {
+        if (!state.drawingStroke) return;
+        if (dom.boardCanvas.releasePointerCapture) { try { dom.boardCanvas.releasePointerCapture(e.pointerId); } catch (_) {} }
+        state.drawingStroke = null;
+      }
+      dom.boardCanvas.addEventListener('pointerup', endDraw);
+      dom.boardCanvas.addEventListener('pointercancel', endDraw);
+
+      /* 工具綁定 */
+      for (let i = 0; i < dom.swatches.length; i++) {
+        dom.swatches[i].addEventListener('click', function () {
+          state.penColor = this.getAttribute('data-color');
+          state.eraser = false;
+          dom.colorPicker.value = state.penColor;
+          dom.eraserBtn.classList.remove('active');
+          for (let j = 0; j < dom.swatches.length; j++) dom.swatches[j].classList.toggle('active', dom.swatches[j] === this);
+        });
+      }
+      dom.colorPicker.addEventListener('input', function () {
+        state.penColor = dom.colorPicker.value; state.eraser = false;
+        dom.eraserBtn.classList.remove('active');
+        for (let j = 0; j < dom.swatches.length; j++) dom.swatches[j].classList.remove('active');
+      });
+      dom.eraserBtn.addEventListener('click', function () {
+        state.eraser = !state.eraser;
+        dom.eraserBtn.classList.toggle('active', state.eraser);
+      });
+      dom.widthSlider.addEventListener('input', function () { dom.widthVal.textContent = dom.widthSlider.value; });
+      dom.bgToggleBtn.addEventListener('click', function () {
+        state.bg = state.bg === '#ffffff' ? '#18181b' : '#ffffff';
+        redrawAll();
+        sendMsg({ type: 'bg', bg: state.bg });
+      });
+      dom.undoBtn.addEventListener('click', function () {
+        if (!state.strokes.length) return;
+        const last = state.strokes[state.strokes.length - 1];
+        removeStrokeById(last.id);
+        sendMsg({ type: 'undo', id: last.id });
+      });
+      dom.clearBtn.addEventListener('click', function () {
+        state.strokes = []; state.strokeMap = {}; redrawAll();
+        sendMsg({ type: 'clear' });
+      });
+      dom.saveBtn.addEventListener('click', function () {
+        dom.boardCanvas.toBlob(function (blob) {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'whiteboard.png';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          showToast('已儲存 whiteboard.png！', 'success');
+        }, 'image/png');
+      });
+
+      dom.inviteBtn.addEventListener('click', function () {
+        if (state.role === 'solo') startHostRoom(true);
+        else { drawQr(getShareUrl()); dom.myCodeLabel.textContent = state.roomCode; dom.roomModal.classList.remove('hidden'); }
+      });
+      dom.closeModalBtn.addEventListener('click', function () { dom.roomModal.classList.add('hidden'); });
+      dom.roomModal.addEventListener('click', function (e) { if (e.target === dom.roomModal) dom.roomModal.classList.add('hidden'); });
+      dom.copyLinkBtn.addEventListener('click', function () { if (copyTextSafe(getShareUrl())) showToast('已複製白板邀請連結！', 'success'); });
+      dom.joinBtn.addEventListener('click', function () { joinRoom(dom.joinCodeInput.value); });
+
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark);
+        dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#7c3aed');
+      }
+      function initTheme() {
+        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+        if (saved === 'dark' || saved === 'light') { state.themeOverride = saved; applyTheme(saved === 'dark'); }
+        else applyTheme(media ? media.matches : false);
+        if (media && media.addEventListener) media.addEventListener('change', function (e) { if (!state.themeOverride) applyTheme(e.matches); });
+        dom.themeToggleBtn.addEventListener('click', function () {
+          const next = !document.documentElement.classList.contains('dark');
+          state.themeOverride = next ? 'dark' : 'light'; applyTheme(next);
+          try { localStorage.setItem(THEME_KEY, state.themeOverride); } catch (_) {}
+        });
+      }
+
+      window.addEventListener('pagehide', function () { if (state.peer) { try { state.peer.destroy(); } catch (_) {} } });
+
+      initTheme();
+      redrawAll();
+      const params = new URLSearchParams(location.search);
+      const roomParam = params.get('room');
+      if (roomParam) joinRoom(roomParam);
+      else updateStatusUI();
+    })();
+  </script>
+</body>
+</html>

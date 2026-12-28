@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#dc2626" id="metaThemeColor">
+  <title>萬用 PDF 工具箱（合併・拆分・旋轉・轉圖）</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --surface-soft: #fafafa;
+      --surface-muted: #f4f4f5;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-muted: #52525b;
+      --text-subtle: #71717a;
+      --accent: #dc2626;
+      --accent-hover: #b91c1c;
+      --accent-soft: #fef2f2;
+      --accent-border: #fecaca;
+      --accent-text: #b91c1c;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --blue-text: #1d4ed8;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --emerald-text: #047857;
+      --primary: #18181b;
+      --primary-text: #ffffff;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.08);
+      --header-bg: rgba(255, 255, 255, 0.9);
+      color-scheme: light;
+    }
+
+    html.dark {
+      --bg: #09090b;
+      --surface: #18181b;
+      --surface-soft: #131316;
+      --surface-muted: #27272a;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --text-muted: #d4d4d8;
+      --text-subtle: #a1a1aa;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --accent-soft: rgba(239, 68, 68, 0.14);
+      --accent-border: rgba(239, 68, 68, 0.34);
+      --accent-text: #fca5a5;
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.15);
+      --blue-border: rgba(59, 130, 246, 0.36);
+      --blue-text: #93c5fd;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.34);
+      --emerald-text: #6ee7b7;
+      --primary: #f4f4f5;
+      --primary-text: #09090b;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
+      --header-bg: rgba(24, 24, 27, 0.9);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, label, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    svg { display: block; flex-shrink: 0; }
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .icon-btn {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 12px max(28px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .lib-error {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .btn {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-blue { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .btn-sm { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
+    .btn-xs { min-height: 28px; padding: 0 7px; border-radius: 7px; font-size: 11px; }
+
+    .empty-box {
+      padding: 28px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      border: 2px dashed var(--border-strong);
+      border-radius: 16px;
+      background: var(--surface);
+    }
+    .empty-box.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .empty-icon {
+      width: 54px; height: 54px; border-radius: 16px;
+      background: var(--accent-soft); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .toolbar { display: flex; flex-direction: column; gap: 10px; }
+    .tool-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .input, .select {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+
+    .range-input { width: 140px; }
+
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 7px; border-radius: 6px;
+      font-size: 10.5px; font-weight: 700;
+      background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald-text); }
+
+    .progress-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .progress-track { width: 100%; height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.15s; }
+
+    /* 頁面縮圖格仔 */
+    .pages-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 600px) { .pages-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 900px) { .pages-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
+
+    .page-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.12s;
+    }
+    .page-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .page-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .page-src {
+      font-size: 10px;
+      color: var(--text-subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 110px;
+    }
+
+    .thumb-stage {
+      aspect-ratio: 3 / 4;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      padding: 6px;
+    }
+    .thumb-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 3px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      transition: transform 0.18s ease;
+    }
+
+    .page-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .page-actions .btn-xs { padding: 0; }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 720px) { .export-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .export-box {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .export-title { margin: 0; font-size: 13px; font-weight: 700; }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-subtle);
+      padding: 4px 8px;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      z-index: 70;
+      max-width: calc(100% - 24px);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { background: #047857 !important; color: #fff !important; }
+    .toast.error { background: #dc2626 !important; color: #fff !important; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁" title="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">萬用 PDF 工具箱</h1>
+          <p class="subtitle">#41 & #42 · 合併・拆分・旋轉・轉高清圖（檔案零上傳）</p>
+        </div>
+      </div>
+      <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色或淺色模式">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple class="sr-only">
+
+    <div id="libErrorBanner" class="lib-error hidden">
+      未能載入 PDF 套件（pdf-lib / PDF.js），請確認已連接上網並重新整理頁面。
+    </div>
+
+    <!-- 空白引導區 -->
+    <section id="emptyState" class="empty-box">
+      <div class="empty-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="9" y1="13" x2="15" y2="13"></line>
+          <line x1="9" y1="17" x2="13" y2="17"></line>
+        </svg>
+      </div>
+      <h2 style="margin:0;font-size:17px;">揀選或拖入 1 份或多份 PDF</h2>
+      <p style="margin:0;max-width:440px;font-size:12.5px;color:var(--text-subtle);">
+        載入後可自由合併、重排次序、單頁／批次旋轉、抽頁拆分，或逐頁匯出高清 PNG / JPG（支援一次打包 ZIP）。所有運算均喺你部裝置本機完成。
+      </p>
+      <label for="pdfInput" class="btn btn-accent" style="cursor:pointer;">+ 揀選 PDF 檔案</label>
+    </section>
+
+    <!-- 進度顯示 -->
+    <section id="progressCard" class="card hidden progress-wrap">
+      <div class="tool-row">
+        <strong id="progressText" style="font-size:12.5px;">處理中…</strong>
+        <span id="progressCount" class="badge tabular">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressBar" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- 工作區工具列 -->
+    <section id="toolbarCard" class="card toolbar hidden">
+      <div class="tool-row">
+        <div class="tool-group">
+          <label for="pdfInput" class="btn btn-sm btn-accent" style="cursor:pointer;">+ 加入更多 PDF</label>
+          <span id="summaryBadge" class="badge badge-ok tabular">0 頁</span>
+        </div>
+        <div class="tool-group">
+          <button id="selectAllBtn" type="button" class="btn btn-sm">全選</button>
+          <button id="selectNoneBtn" type="button" class="btn btn-sm">全不選</button>
+          <button id="invertSelectBtn" type="button" class="btn btn-sm">反選</button>
+          <button id="rotateAllBtn" type="button" class="btn btn-sm">已選轉 90°</button>
+          <button id="clearAllBtn" type="button" class="btn btn-sm" style="color:var(--accent-text);">清空</button>
+        </div>
+      </div>
+
+      <div class="tool-row">
+        <div class="tool-group">
+          <input id="rangeInput" type="text" class="input range-input" placeholder="頁碼例如：1-3, 5">
+          <button id="applyRangeBtn" type="button" class="btn btn-sm">按範圍選取</button>
+        </div>
+        <span style="font-size:11px;color:var(--text-subtle);">點選縮圖可直接勾選／取消該頁</span>
+      </div>
+
+      <!-- 匯出面板 -->
+      <div class="export-grid">
+        <div class="export-box">
+          <h3 class="export-title">#41 匯出合併／拆分 PDF</h3>
+          <div class="tool-row">
+            <span style="font-size:11.5px;color:var(--text-subtle);">按畫面次序同旋轉角度輸出已選頁面</span>
+          </div>
+          <button id="exportPdfBtn" type="button" class="btn btn-primary">下載已選頁面 PDF</button>
+        </div>
+
+        <div class="export-box">
+          <h3 class="export-title">#42 轉成高清 PNG / JPG</h3>
+          <div class="tool-group">
+            <select id="imgFormatSelect" class="select" aria-label="輸出圖片格式">
+              <option value="image/png">PNG（清晰無損）</option>
+              <option value="image/jpeg" selected>JPG（細檔好用）</option>
+            </select>
+            <select id="imgScaleSelect" class="select" aria-label="輸出解像度倍率">
+              <option value="1.5">1.5× 標準</option>
+              <option value="2" selected>2× 高清推薦</option>
+              <option value="3">3× 超清印刷</option>
+            </select>
+          </div>
+          <button id="exportImgsBtn" type="button" class="btn btn-blue">匯出已選頁面圖片（多頁自動 ZIP）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 頁面縮圖清單 -->
+    <section id="pagesGrid" class="pages-grid hidden"></section>
+
+    <footer class="footer">
+      依靠 CDN 載入 <code>pdf-lib</code> 與 <code>PDF.js</code>，支援中文 CMap；你嘅 PDF 檔案 100% 留喺瀏覽器本機處理，絕不上傳。
+    </footer>
+  </main>
+
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const PDFJS_CMAP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/';
+      const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      const state = {
+        sources: {},   // sourceId -> { id, name, rawBytes, pdfjsDoc, pdfLibDoc }
+        pages: [],     // [{ uid, sourceId, sourceName, pageIndex, origPageNum, thumbUrl, extraRot, selected }]
+        srcSeq: 1,
+        pageSeq: 1,
+        themeOverride: null,
+        busy: false
+      };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        iconMoon: document.getElementById('iconMoon'),
+        iconSun: document.getElementById('iconSun'),
+        metaThemeColor: document.getElementById('metaThemeColor'),
+        pdfInput: document.getElementById('pdfInput'),
+        libErrorBanner: document.getElementById('libErrorBanner'),
+        emptyState: document.getElementById('emptyState'),
+        progressCard: document.getElementById('progressCard'),
+        progressText: document.getElementById('progressText'),
+        progressCount: document.getElementById('progressCount'),
+        progressBar: document.getElementById('progressBar'),
+        toolbarCard: document.getElementById('toolbarCard'),
+        summaryBadge: document.getElementById('summaryBadge'),
+        selectAllBtn: document.getElementById('selectAllBtn'),
+        selectNoneBtn: document.getElementById('selectNoneBtn'),
+        invertSelectBtn: document.getElementById('invertSelectBtn'),
+        rotateAllBtn: document.getElementById('rotateAllBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        rangeInput: document.getElementById('rangeInput'),
+        applyRangeBtn: document.getElementById('applyRangeBtn'),
+        exportPdfBtn: document.getElementById('exportPdfBtn'),
+        imgFormatSelect: document.getElementById('imgFormatSelect'),
+        imgScaleSelect: document.getElementById('imgScaleSelect'),
+        exportImgsBtn: document.getElementById('exportImgsBtn'),
+        pagesGrid: document.getElementById('pagesGrid'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      /* 安全 DOM 建構（零 innerHTML） */
+      function el(tag, props, children) {
+        const node = document.createElement(tag);
+        if (props) {
+          const keys = Object.keys(props);
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            const v = props[k];
+            if (v === null || v === undefined || v === false) continue;
+            if (k === 'className') node.className = v;
+            else if (k === 'textContent') node.textContent = v;
+            else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v);
+            else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+            else node.setAttribute(k, String(v));
+          }
+        }
+        if (Array.isArray(children)) {
+          for (let i = 0; i < children.length; i++) {
+            const c = children[i];
+            if (c === null || c === undefined || c === false) continue;
+            node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+          }
+        }
+        return node;
+      }
+
+      function showToast(msg, type) {
+        dom.toastBanner.textContent = msg;
+        dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, type === 'error' ? 3800 : 2200);
+      }
+
+      function releaseCanvas(c) {
+        if (c) { c.width = 0; c.height = 0; }
+      }
+
+      function setProgress(text, pct) {
+        dom.progressCard.classList.remove('hidden');
+        dom.progressText.textContent = text;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        dom.progressCount.textContent = clamped + '%';
+        dom.progressBar.style.width = clamped + '%';
+      }
+
+      function hideProgress() {
+        dom.progressCard.classList.add('hidden');
+      }
+
+      /* 純 JS 離線 STORE ZIP 打包器（UTF-8 支援） */
+      const CRC_TABLE = (function () {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          t[n] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function buildZipBlob(entries) {
+        const enc = new TextEncoder();
+        const now = new Date();
+        const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >>> 1) & 31);
+        const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+        const parts = [];
+        const cds = [];
+        let offset = 0;
+
+        for (let i = 0; i < entries.length; i++) {
+          const nameBytes = enc.encode(entries[i].name);
+          const data = entries[i].bytes;
+          const sum = crc32(data);
+
+          const lfh = new Uint8Array(30);
+          const lv = new DataView(lfh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, dosTime, true);
+          lv.setUint16(12, dosDate, true);
+          lv.setUint32(14, sum, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          parts.push(lfh, nameBytes, data);
+
+          const cdh = new Uint8Array(46);
+          const cv = new DataView(cdh.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, dosTime, true);
+          cv.setUint16(14, dosDate, true);
+          cv.setUint32(16, sum, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          cds.push(cdh, nameBytes);
+          offset += 30 + nameBytes.length + data.length;
+        }
+
+        let cdSize = 0;
+        for (let i = 0; i < cds.length; i++) cdSize += cds[i].length;
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        return new Blob(parts.concat(cds, [eocd]), { type: 'application/zip' });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      }
+
+      function checkLibraries() {
+        const ok = Boolean(window.PDFLib && window.pdfjsLib);
+        dom.libErrorBanner.classList.toggle('hidden', ok);
+        if (ok) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+        }
+        return ok;
+      }
+
+      function cleanupAll() {
+        for (let i = 0; i < state.pages.length; i++) {
+          if (state.pages[i].thumbUrl) URL.revokeObjectURL(state.pages[i].thumbUrl);
+        }
+        const ids = Object.keys(state.sources);
+        for (let i = 0; i < ids.length; i++) {
+          const s = state.sources[ids[i]];
+          if (s.pdfjsDoc && typeof s.pdfjsDoc.destroy === 'function') {
+            try { s.pdfjsDoc.destroy(); } catch (_) {}
+          }
+        }
+        state.sources = {};
+        state.pages = [];
+      }
+
+      function renderPages() {
+        const hasPages = state.pages.length > 0;
+        dom.emptyState.classList.toggle('hidden', hasPages);
+        dom.toolbarCard.classList.toggle('hidden', !hasPages);
+        dom.pagesGrid.classList.toggle('hidden', !hasPages);
+        if (!hasPages) {
+          dom.pagesGrid.replaceChildren();
+          return;
+        }
+
+        const selCount = state.pages.filter(function (p) { return p.selected; }).length;
+        dom.summaryBadge.textContent = '共 ' + state.pages.length + ' 頁 · 已選 ' + selCount + ' 頁';
+        dom.exportPdfBtn.disabled = selCount === 0 || state.busy;
+        dom.exportImgsBtn.disabled = selCount === 0 || state.busy;
+
+        const cards = state.pages.map(function (p, idx) {
+          const checkbox = el('input', {
+            type: 'checkbox',
+            checked: p.selected ? 'checked' : false,
+            'aria-label': '選取第 ' + (idx + 1) + ' 頁',
+            onChange: function () {
+              p.selected = this.checked;
+              renderPages();
+            }
+          });
+          checkbox.checked = p.selected;
+
+          return el('div', { className: 'page-card' + (p.selected ? ' selected' : '') }, [
+            el('div', { className: 'page-head' }, [
+              el('label', { className: 'page-check-label tabular' }, [
+                checkbox,
+                el('span', { textContent: '#' + (idx + 1) })
+              ]),
+              el('span', { className: 'page-src', textContent: p.sourceName, title: p.sourceName + ' (第 ' + p.origPageNum + ' 頁)' })
+            ]),
+            el('div', {
+              className: 'thumb-stage',
+              onClick: function () {
+                p.selected = !p.selected;
+                renderPages();
+              }
+            }, [
+              el('img', {
+                src: p.thumbUrl,
+                alt: 'PDF 第 ' + (idx + 1) + ' 頁縮圖',
+                style: { transform: 'rotate(' + p.extraRot + 'deg)' }
+              })
+            ]),
+            el('div', { className: 'page-actions' }, [
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                textContent: '←',
+                disabled: idx === 0,
+                title: '向前移一格',
+                onClick: function () {
+                  const tmp = state.pages[idx - 1];
+                  state.pages[idx - 1] = state.pages[idx];
+                  state.pages[idx] = tmp;
+                  renderPages();
+                }
+              }),
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                textContent: '→',
+                disabled: idx === state.pages.length - 1,
+                title: '向後移一格',
+                onClick: function () {
+                  const tmp = state.pages[idx + 1];
+                  state.pages[idx + 1] = state.pages[idx];
+                  state.pages[idx] = tmp;
+                  renderPages();
+                }
+              }),
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                textContent: '↻',
+                title: '順時針旋轉 90°',
+                onClick: function () {
+                  p.extraRot = (p.extraRot + 90) % 360;
+                  renderPages();
+                }
+              }),
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                style: { color: 'var(--accent-text)' },
+                textContent: '×',
+                title: '移除此頁',
+                onClick: function () {
+                  if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl);
+                  state.pages.splice(idx, 1);
+                  renderPages();
+                }
+              })
+            ])
+          ]);
+        });
+
+        dom.pagesGrid.replaceChildren.apply(dom.pagesGrid, cards);
+      }
+
+      async function addPdfFiles(files) {
+        if (!checkLibraries()) return;
+        const list = Array.from(files || []).filter(function (f) {
+          return f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+        });
+        if (!list.length) {
+          showToast('請揀選有效嘅 .pdf 檔案', 'error');
+          return;
+        }
+
+        state.busy = true;
+        try {
+          for (let fIdx = 0; fIdx < list.length; fIdx++) {
+            const file = list[fIdx];
+            setProgress('載入緊：' + file.name, (fIdx / list.length) * 100);
+            const rawBuf = await file.arrayBuffer();
+            const rawBytes = new Uint8Array(rawBuf);
+
+            // 必須 slice 複製一份傳入 PDF.js Worker，避免原 ArrayBuffer 被 detach 搞爛 pdf-lib
+            const pdfjsDoc = await window.pdfjsLib.getDocument({
+              data: rawBytes.slice(0),
+              cMapUrl: PDFJS_CMAP_URL,
+              cMapPacked: true
+            }).promise;
+
+            const srcId = 'src_' + (state.srcSeq++);
+            state.sources[srcId] = {
+              id: srcId,
+              name: file.name || 'doc.pdf',
+              rawBytes: rawBytes,
+              pdfjsDoc: pdfjsDoc,
+              pdfLibDoc: null
+            };
+
+            const total = pdfjsDoc.numPages;
+            for (let pNum = 1; pNum <= total; pNum++) {
+              setProgress('建立縮圖：' + file.name + ' (' + pNum + '/' + total + ')', (pNum / total) * 100);
+              const page = await pdfjsDoc.getPage(pNum);
+              const vp = page.getViewport({ scale: 0.42 });
+              const c = document.createElement('canvas');
+              let thumbUrl = '';
+              try {
+                c.width = Math.max(1, Math.round(vp.width));
+                c.height = Math.max(1, Math.round(vp.height));
+                const ctx = c.getContext('2d', { alpha: false });
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                const blob = await new Promise(function (resolve) { c.toBlob(resolve, 'image/jpeg', 0.72); });
+                thumbUrl = URL.createObjectURL(blob);
+              } finally {
+                releaseCanvas(c);
+                page.cleanup();
+              }
+
+              state.pages.push({
+                uid: 'pg_' + (state.pageSeq++),
+                sourceId: srcId,
+                sourceName: (file.name || 'doc.pdf').replace(/\.pdf$/i, ''),
+                pageIndex: pNum - 1,
+                origPageNum: pNum,
+                thumbUrl: thumbUrl,
+                extraRot: 0,
+                selected: true
+              });
+            }
+          }
+          showToast('已載入 PDF，共 ' + state.pages.length + ' 頁！', 'success');
+        } catch (err) {
+          showToast('讀取 PDF 失敗：' + (err && err.message ? err.message : '檔案可能受密碼保護'), 'error');
+        } finally {
+          state.busy = false;
+          hideProgress();
+          renderPages();
+        }
+      }
+
+      async function handleExportPdf() {
+        if (!checkLibraries()) return;
+        const selected = state.pages.filter(function (p) { return p.selected; });
+        if (!selected.length) return;
+
+        state.busy = true;
+        renderPages();
+        try {
+          setProgress('正在合併並建立新 PDF…', 15);
+          const outDoc = await window.PDFLib.PDFDocument.create();
+
+          for (let i = 0; i < selected.length; i++) {
+            const p = selected[i];
+            const src = state.sources[p.sourceId];
+            if (!src.pdfLibDoc) {
+              src.pdfLibDoc = await window.PDFLib.PDFDocument.load(src.rawBytes, { ignoreEncryption: true });
+            }
+            const copiedArr = await outDoc.copyPages(src.pdfLibDoc, [p.pageIndex]);
+            const page = copiedArr[0];
+            if (p.extraRot !== 0) {
+              const origAngle = page.getRotation().angle || 0;
+              page.setRotation(window.PDFLib.degrees((origAngle + p.extraRot) % 360));
+            }
+            outDoc.addPage(page);
+            setProgress('處理頁面 ' + (i + 1) + ' / ' + selected.length, 15 + ((i + 1) / selected.length) * 75);
+          }
+
+          const pdfBytes = await outDoc.save();
+          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+          downloadBlob(blob, 'merged_' + selected.length + 'p.pdf');
+          showToast('已匯出新 PDF（共 ' + selected.length + ' 頁）！', 'success');
+        } catch (err) {
+          showToast('匯出 PDF 失敗：' + (err && err.message ? err.message : '未知錯誤'), 'error');
+        } finally {
+          state.busy = false;
+          hideProgress();
+          renderPages();
+        }
+      }
+
+      async function handleExportImages() {
+        if (!checkLibraries()) return;
+        const selected = state.pages.filter(function (p) { return p.selected; });
+        if (!selected.length) return;
+
+        const mime = dom.imgFormatSelect.value;
+        const ext = mime === 'image/png' ? 'png' : 'jpg';
+        const scale = Number(dom.imgScaleSelect.value);
+
+        state.busy = true;
+        renderPages();
+        try {
+          const entries = [];
+          for (let i = 0; i < selected.length; i++) {
+            const p = selected[i];
+            setProgress('轉檔高清圖片 ' + (i + 1) + ' / ' + selected.length, (i / selected.length) * 90);
+            const src = state.sources[p.sourceId];
+            const page = await src.pdfjsDoc.getPage(p.pageIndex + 1);
+            const totalRot = ((page.rotate || 0) + p.extraRot) % 360;
+            const vp = page.getViewport({ scale: scale, rotation: totalRot });
+            const c = document.createElement('canvas');
+            let blob = null;
+            try {
+              c.width = Math.max(1, Math.round(vp.width));
+              c.height = Math.max(1, Math.round(vp.height));
+              const ctx = c.getContext('2d', { alpha: false });
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+              blob = await new Promise(function (resolve) { c.toBlob(resolve, mime, 0.88); });
+            } finally {
+              releaseCanvas(c);
+              page.cleanup();
+            }
+
+            const fname = 'page_' + String(i + 1).padStart(2, '0') + '.' + ext;
+            if (selected.length === 1) {
+              downloadBlob(blob, fname);
+            } else {
+              entries.push({ name: fname, bytes: new Uint8Array(await blob.arrayBuffer()) });
+            }
+          }
+
+          if (selected.length > 1) {
+            setProgress('打包 ZIP 中…', 95);
+            const zipBlob = buildZipBlob(entries);
+            downloadBlob(zipBlob, 'pdf_images_' + selected.length + 'p.zip');
+          }
+          showToast('已完成匯出 ' + selected.length + ' 張高清 ' + ext.toUpperCase() + '！', 'success');
+        } catch (err) {
+          showToast('轉圖失敗：' + (err && err.message ? err.message : '記憶體可能不足，試下較細倍率'), 'error');
+        } finally {
+          state.busy = false;
+          hideProgress();
+          renderPages();
+        }
+      }
+
+      function applyRangeSelection() {
+        const raw = dom.rangeInput.value.trim();
+        if (!raw) return;
+        const chosen = {};
+        const tokens = raw.split(',');
+        for (let i = 0; i < tokens.length; i++) {
+          const t = tokens[i].trim();
+          const m = t.match(/^(\d+)\s*-\s*(\d+)$/);
+          if (m) {
+            const a = Math.max(1, Number(m[1]));
+            const b = Math.min(state.pages.length, Number(m[2]));
+            for (let k = Math.min(a, b); k <= Math.max(a, b); k++) chosen[k - 1] = true;
+          } else if (/^\d+$/.test(t)) {
+            const idx = Number(t) - 1;
+            if (idx >= 0 && idx < state.pages.length) chosen[idx] = true;
+          }
+        }
+        for (let i = 0; i < state.pages.length; i++) state.pages[i].selected = Boolean(chosen[i]);
+        renderPages();
+        showToast('已按頁碼範圍更新選取');
+      }
+
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark);
+        dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#dc2626');
+      }
+
+      function initTheme() {
+        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+        if (saved === 'dark' || saved === 'light') {
+          state.themeOverride = saved;
+          applyTheme(saved === 'dark');
+        } else {
+          applyTheme(media ? media.matches : false);
+        }
+        if (media && media.addEventListener) {
+          media.addEventListener('change', function (e) { if (!state.themeOverride) applyTheme(e.matches); });
+        }
+        dom.themeToggleBtn.addEventListener('click', function () {
+          const next = !document.documentElement.classList.contains('dark');
+          state.themeOverride = next ? 'dark' : 'light';
+          applyTheme(next);
+          try { localStorage.setItem(THEME_KEY, state.themeOverride); } catch (_) {}
+        });
+      }
+
+      dom.pdfInput.addEventListener('change', function () {
+        const files = this.files;
+        if (files && files.length) addPdfFiles(files);
+        this.value = '';
+      });
+
+      dom.emptyState.addEventListener('dragover', function (e) { e.preventDefault(); dom.emptyState.classList.add('dragover'); });
+      dom.emptyState.addEventListener('dragleave', function () { dom.emptyState.classList.remove('dragover'); });
+      dom.emptyState.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dom.emptyState.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files) addPdfFiles(e.dataTransfer.files);
+      });
+
+      dom.selectAllBtn.addEventListener('click', function () { state.pages.forEach(function (p) { p.selected = true; }); renderPages(); });
+      dom.selectNoneBtn.addEventListener('click', function () { state.pages.forEach(function (p) { p.selected = false; }); renderPages(); });
+      dom.invertSelectBtn.addEventListener('click', function () { state.pages.forEach(function (p) { p.selected = !p.selected; }); renderPages(); });
+      dom.rotateAllBtn.addEventListener('click', function () {
+        let count = 0;
+        state.pages.forEach(function (p) { if (p.selected) { p.extraRot = (p.extraRot + 90) % 360; count++; } });
+        if (count > 0) renderPages();
+      });
+      dom.clearAllBtn.addEventListener('click', function () { cleanupAll(); renderPages(); showToast('已清空所有頁面'); });
+      dom.applyRangeBtn.addEventListener('click', applyRangeSelection);
+      dom.rangeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') applyRangeSelection(); });
+      dom.exportPdfBtn.addEventListener('click', handleExportPdf);
+      dom.exportImgsBtn.addEventListener('click', handleExportImages);
+      window.addEventListener('pagehide', cleanupAll);
+
+      initTheme();
+      checkLibraries();
+      renderPages();
+    })();
+  </script>
+</body>
+</html>
