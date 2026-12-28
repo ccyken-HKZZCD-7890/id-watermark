@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="香港經典童年回憶《天下太平》WebRTC 雙人對戰：暗中猜拳、起旗仔、起保護罩、出戰機炸毀對方堡壘。">
+  <meta name="theme-color" content="#d97706" id="metaThemeColor">
+  <title>天下太平（雙人對戰）</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --bg: #f4f4f5; --surface: #ffffff; --surface-soft: #fafafa; --surface-muted: #f4f4f5;
+      --border: #e4e4e7; --border-strong: #d4d4d8; --text: #18181b; --text-muted: #52525b; --text-subtle: #71717a;
+      --accent: #d97706; --accent-soft: #fffbeb; --accent-border: #fde68a; --accent-text: #b45309;
+      --ok-soft: #ecfdf5; --ok-text: #047857; --danger: #dc2626;
+      --primary: #18181b; --primary-text: #ffffff; --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --header-bg: rgba(255,255,255,0.92); color-scheme: light;
+    }
+    html.dark {
+      --bg: #09090b; --surface: #18181b; --surface-soft: #131316; --surface-muted: #27272a;
+      --border: #27272a; --border-strong: #3f3f46; --text: #f4f4f5; --text-muted: #d4d4d8; --text-subtle: #a1a1aa;
+      --accent: #f59e0b; --accent-soft: rgba(245,158,11,0.14); --accent-border: rgba(245,158,11,0.34); --accent-text: #fcd34d;
+      --ok-soft: rgba(16,185,129,0.14); --ok-text: #6ee7b7; --danger: #ef4444;
+      --primary: #f4f4f5; --primary-text: #09090b; --shadow-sm: 0 1px 2px rgba(0,0,0,0.35); --header-bg: rgba(24,24,27,0.92); color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", system-ui, sans-serif; font-size: 14px; line-height: 1.45; }
+    button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; } button:disabled { opacity: 0.45; cursor: not-allowed; }
+    svg { display: block; flex-shrink: 0; } .hidden { display: none !important; }
+    .header { position: sticky; top: 0; z-index: 30; background: var(--header-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+    .header-inner { max-width: 760px; margin: 0 auto; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+    .title { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .container { max-width: 760px; margin: 0 auto; padding: 12px 12px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted); }
+    .badge-ok { background: var(--ok-soft); color: var(--ok-text); border-color: transparent; }
+    .btn { min-height: 40px; padding: 0 13px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .pair-row { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    @media (min-width: 520px) { .pair-row { flex-direction: row; } }
+    .qr-box { padding: 6px; background: #fff; border-radius: 10px; border: 1px solid var(--border); }
+    .qr-box canvas { display: block; width: 106px; height: 106px; image-rendering: pixelated; }
+    .code-big { font-family: ui-monospace, monospace; font-size: 22px; font-weight: 800; letter-spacing: 0.14em; color: var(--accent-text); }
+    .input { border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface-soft); padding: 6px 8px; width: 110px; text-align: center; font-family: ui-monospace, monospace; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+    .arena { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .fort-card { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+    .tian-grid { display: grid; grid-template-columns: repeat(2, 46px); gap: 3px; background: var(--border-strong); padding: 3px; border-radius: 8px; }
+    .tian-cell { width: 46px; height: 46px; background: var(--surface); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; }
+    .tian-cell.broken { background: var(--danger); color: #fff; text-decoration: line-through; opacity: 0.85; }
+    .stat-line { font-size: 12.5px; font-weight: 700; color: var(--text-muted); }
+    .rps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .rps-btn { min-height: 62px; border-radius: 14px; border: 2px solid var(--border-strong); background: var(--surface-soft); font-size: 16px; font-weight: 800; }
+    .rps-btn.picked { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+    .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 60; padding: 10px 16px; border-radius: 12px; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { background: #047857 !important; color: #fff !important; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">經典《天下太平》</h1>
+          <p class="subtitle">猜拳起旗、保護罩、戰機炸堡壘</p>
+        </div>
+      </div>
+      <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色／淺色模式">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="row"><strong>配對好友</strong><span id="connBadge" class="badge">等待連線</span></div>
+      <div class="pair-row">
+        <div class="qr-box"><canvas id="qrCanvas" width="106" height="106"></canvas></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start;">
+          <div id="myCodeLabel" class="code-big">------</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button id="copyLinkBtn" type="button" class="btn btn-accent">複製連結</button>
+            <input id="joinInput" type="text" maxlength="6" class="input" placeholder="對方房號">
+            <button id="joinBtn" type="button" class="btn btn-primary">加入</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="arena">
+      <div class="fort-card">
+        <strong>我方堡壘</strong>
+        <div id="myFort" class="tian-grid"></div>
+        <div id="myStats" class="stat-line">🚩0/3 · 🛡0/3 · ✈️0/1</div>
+      </div>
+      <div class="fort-card">
+        <strong>敵方堡壘</strong>
+        <div id="enemyFort" class="tian-grid"></div>
+        <div id="enemyStats" class="stat-line">🚩0/3 · 🛡0/3 · ✈️0/1</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <strong id="statusText">請先配對好友，然後一齊出拳！</strong>
+        <button id="resetBtn" type="button" class="btn">重玩</button>
+      </div>
+      <div class="rps-grid">
+        <button type="button" class="rps-btn" data-move="rock" disabled>✊ 石頭</button>
+        <button type="button" class="rps-btn" data-move="paper" disabled>✋ 布</button>
+        <button type="button" class="rps-btn" data-move="scissors" disabled>✌️ 剪刀</button>
+      </div>
+      <div id="actionRow" class="row hidden" style="border-top:1px solid var(--border);padding-top:10px;">
+        <button id="actBuildFlagBtn" type="button" class="btn btn-accent" style="flex:1;">插旗仔 +1</button>
+        <button id="actBuildShieldBtn" type="button" class="btn btn-accent" style="flex:1;">起保護罩 +1</button>
+        <button id="actBuildJetBtn" type="button" class="btn btn-primary" style="flex:1;">起戰機</button>
+        <button id="actAttackBtn" type="button" class="btn" style="flex:1;background:var(--danger);border-color:var(--danger);color:#fff;">💥 轟炸對方</button>
+      </div>
+    </section>
+  </main>
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const PREFIX = 'hkt-tp-';
+      const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const WORDS = ['天', '下', '太', '平'];
+      const EMOJI = { rock: '✊', paper: '✋', scissors: '✌️' };
+
+      function emptySide() { return { flags: 0, shields: 0, jet: 0, hp: 4 }; }
+      const state = {
+        peer: null, conn: null, myCode: '',
+        me: emptySide(), enemy: emptySide(),
+        myMove: '', enemyMove: '', canAct: false, gameOver: false
+      };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'), iconMoon: document.getElementById('iconMoon'), iconSun: document.getElementById('iconSun'), metaThemeColor: document.getElementById('metaThemeColor'),
+        connBadge: document.getElementById('connBadge'), qrCanvas: document.getElementById('qrCanvas'), myCodeLabel: document.getElementById('myCodeLabel'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'), joinInput: document.getElementById('joinInput'), joinBtn: document.getElementById('joinBtn'),
+        myFort: document.getElementById('myFort'), enemyFort: document.getElementById('enemyFort'),
+        myStats: document.getElementById('myStats'), enemyStats: document.getElementById('enemyStats'),
+        statusText: document.getElementById('statusText'), resetBtn: document.getElementById('resetBtn'),
+        rpsBtns: Array.from(document.querySelectorAll('.rps-btn')),
+        actionRow: document.getElementById('actionRow'),
+        actBuildFlagBtn: document.getElementById('actBuildFlagBtn'),
+        actBuildShieldBtn: document.getElementById('actBuildShieldBtn'),
+        actBuildJetBtn: document.getElementById('actBuildJetBtn'),
+        actAttackBtn: document.getElementById('actAttackBtn'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      function showToast(msg, type) {
+        dom.toastBanner.textContent = msg; dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 2200);
+      }
+      function renderFort(el, side) {
+        el.replaceChildren();
+        for (let i = 0; i < 4; i++) {
+          const d = document.createElement('div');
+          d.className = 'tian-cell' + (i >= side.hp ? ' broken' : '');
+          d.textContent = WORDS[i];
+          el.appendChild(d);
+        }
+      }
+      function render() {
+        renderFort(dom.myFort, state.me);
+        renderFort(dom.enemyFort, state.enemy);
+        dom.myStats.textContent = '🚩' + state.me.flags + '/3 · 🛡' + state.me.shields + '/3 · ✈️' + state.me.jet + '/1';
+        dom.enemyStats.textContent = '🚩' + state.enemy.flags + '/3 · 🛡' + state.enemy.shields + '/3 · ✈️' + state.enemy.jet + '/1';
+        dom.rpsBtns.forEach(function (b) {
+          b.disabled = !state.conn || !state.conn.open || state.canAct || state.gameOver;
+          b.classList.toggle('picked', b.getAttribute('data-move') === state.myMove);
+        });
+        dom.actionRow.classList.toggle('hidden', !state.canAct || state.gameOver);
+        dom.actBuildFlagBtn.disabled = state.me.flags >= 3;
+        dom.actBuildShieldBtn.disabled = state.me.shields >= 3;
+        dom.actBuildJetBtn.disabled = state.me.jet >= 1 || state.me.flags < 3;
+        dom.actAttackBtn.disabled = state.me.jet < 1;
+      }
+      function rpsWinner(a, b) {
+        if (a === b) return 0;
+        if ((a === 'rock' && b === 'scissors') || (a === 'scissors' && b === 'paper') || (a === 'paper' && b === 'rock')) return 1;
+        return -1;
+      }
+      function resolveRound() {
+        if (!state.myMove || !state.enemyMove) return;
+        const w = rpsWinner(state.myMove, state.enemyMove);
+        const pairTxt = '你 ' + EMOJI[state.myMove] + ' vs 敵 ' + EMOJI[state.enemyMove];
+        state.myMove = ''; state.enemyMove = '';
+        if (w === 0) {
+          dom.statusText.textContent = pairTxt + ' — 打和！再猜過';
+        } else if (w === 1) {
+          state.canAct = true;
+          dom.statusText.textContent = pairTxt + ' — 你贏咗！揀一樣行動';
+          showToast('你贏咗！快啲行動', 'success');
+        } else {
+          dom.statusText.textContent = pairTxt + ' — 對方贏咗，等佢行動…';
+        }
+        render();
+      }
+      function doAction(kind) {
+        if (!state.canAct || !state.conn) return;
+        state.canAct = false;
+        if (kind === 'flag') state.me.flags++;
+        else if (kind === 'shield') state.me.shields++;
+        else if (kind === 'jet') state.me.jet = 1;
+        else if (kind === 'attack') {
+          if (state.enemy.shields > 0) state.enemy.shields--;
+          else if (state.enemy.flags > 0) state.enemy.flags--;
+          else state.enemy.hp = Math.max(0, state.enemy.hp - 1);
+          if (state.enemy.hp <= 0) { state.gameOver = true; dom.statusText.textContent = '🎉 炸爆對方「天下太平」！你贏咗！'; }
+        }
+        state.conn.send({ type: 'action', kind: kind });
+        if (!state.gameOver) dom.statusText.textContent = '行動完成！出拳猜下一局';
+        render();
+      }
+      function resetGame() {
+        state.me = emptySide(); state.enemy = emptySide();
+        state.myMove = ''; state.enemyMove = ''; state.canAct = false; state.gameOver = false;
+        dom.statusText.textContent = '新開局！一齊出拳啦';
+        render();
+      }
+      function bindConn(conn) {
+        state.conn = conn;
+        conn.on('open', function () {
+          dom.connBadge.textContent = '已連線 ✓'; dom.connBadge.className = 'badge badge-ok';
+          dom.statusText.textContent = '已配對！請揀包剪揼出拳';
+          showToast('好友已加入！', 'success');
+          render();
+        });
+        conn.on('data', function (d) {
+          if (!d || !d.type) return;
+          if (d.type === 'rps') { state.enemyMove = d.move; resolveRound(); }
+          else if (d.type === 'action') {
+            if (d.kind === 'flag') state.enemy.flags++;
+            else if (d.kind === 'shield') state.enemy.shields++;
+            else if (d.kind === 'jet') state.enemy.jet = 1;
+            else if (d.kind === 'attack') {
+              if (state.me.shields > 0) state.me.shields--;
+              else if (state.me.flags > 0) state.me.flags--;
+              else state.me.hp = Math.max(0, state.me.hp - 1);
+              if (state.me.hp <= 0) { state.gameOver = true; dom.statusText.textContent = '我方堡壘被炸毀！'; }
+            }
+            if (!state.gameOver) dom.statusText.textContent = '輪到下一局猜拳！';
+            render();
+          } else if (d.type === 'reset') resetGame();
+        });
+      }
+      function drawQr(text) {
+        const c = dom.qrCanvas, ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        if (typeof window.qrcode !== 'function') return;
+        const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+        const cnt = qr.getModuleCount(), cell = Math.floor(c.width / (cnt + 4)), off = Math.floor((c.width - cell * cnt) / 2);
+        ctx.fillStyle = '#111827';
+        for (let r = 0; r < cnt; r++) for (let col = 0; col < cnt; col++) if (qr.isDark(r, col)) ctx.fillRect(off + col * cell, off + r * cell, cell, cell);
+      }
+      function genCode() {
+        const a = new Uint8Array(6); crypto.getRandomValues(a);
+        let s = ''; for (let i = 0; i < 6; i++) s += CHARS.charAt(a[i] % CHARS.length);
+        return s;
+      }
+      function initPeer() {
+        state.myCode = genCode(); dom.myCodeLabel.textContent = state.myCode;
+        drawQr(location.origin + location.pathname + '?room=' + state.myCode);
+        state.peer = new window.Peer(PREFIX + state.myCode, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+        state.peer.on('open', function () {
+          const rm = new URLSearchParams(location.search).get('room');
+          if (rm) joinRoom(rm);
+        });
+        state.peer.on('connection', bindConn);
+      }
+      function joinRoom(raw) {
+        const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!state.peer || !state.peer.open || code.length < 4 || code === state.myCode) return;
+        bindConn(state.peer.connect(PREFIX + code, { reliable: true }));
+      }
+
+      dom.rpsBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (!state.conn || !state.conn.open || state.canAct || state.gameOver) return;
+          state.myMove = this.getAttribute('data-move');
+          state.conn.send({ type: 'rps', move: state.myMove });
+          dom.statusText.textContent = '你已出 ' + EMOJI[state.myMove] + '，等對方出拳…';
+          resolveRound();
+          render();
+        });
+      });
+      dom.actBuildFlagBtn.addEventListener('click', function () { doAction('flag'); });
+      dom.actBuildShieldBtn.addEventListener('click', function () { doAction('shield'); });
+      dom.actBuildJetBtn.addEventListener('click', function () { doAction('jet'); });
+      dom.actAttackBtn.addEventListener('click', function () { doAction('attack'); });
+      dom.resetBtn.addEventListener('click', function () {
+        resetGame();
+        if (state.conn && state.conn.open) state.conn.send({ type: 'reset' });
+      });
+      dom.joinBtn.addEventListener('click', function () { joinRoom(dom.joinInput.value); });
+      dom.copyLinkBtn.addEventListener('click', function () {
+        const ta = document.createElement('textarea'); ta.value = location.origin + location.pathname + '?room=' + state.myCode;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('已複製連結！', 'success');
+      });
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark); dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#d97706');
+      }
+      let saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+      applyTheme(saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+      dom.themeToggleBtn.addEventListener('click', function () {
+        const next = !document.documentElement.classList.contains('dark'); applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); } catch (_) {}
+      });
+      render();
+      initPeer();
+    })();
+  </script>
+</body>
+</html>

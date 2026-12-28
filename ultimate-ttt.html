@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="WebRTC 雙人即時對戰極限大井字過三關（Ultimate Tic-Tac-Toe），9個細盤組成。">
+  <meta name="theme-color" content="#7c3aed" id="metaThemeColor">
+  <title>極限過三關（雙人對戰）</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --bg: #f4f4f5; --surface: #ffffff; --surface-soft: #fafafa; --surface-muted: #f4f4f5;
+      --border: #e4e4e7; --border-strong: #d4d4d8; --text: #18181b; --text-muted: #52525b; --text-subtle: #71717a;
+      --accent: #7c3aed; --accent-soft: #f5f3ff; --accent-border: #ddd6fe; --accent-text: #6d28d9;
+      --x-col: #2563eb; --o-col: #e11d48; --ok-soft: #ecfdf5; --ok-text: #047857;
+      --primary: #18181b; --primary-text: #ffffff; --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --header-bg: rgba(255,255,255,0.92); color-scheme: light;
+    }
+    html.dark {
+      --bg: #09090b; --surface: #18181b; --surface-soft: #131316; --surface-muted: #27272a;
+      --border: #27272a; --border-strong: #3f3f46; --text: #f4f4f5; --text-muted: #d4d4d8; --text-subtle: #a1a1aa;
+      --accent: #8b5cf6; --accent-soft: rgba(139,92,246,0.16); --accent-border: rgba(139,92,246,0.36); --accent-text: #c4b5fd;
+      --x-col: #60a5fa; --o-col: #fb7185; --ok-soft: rgba(16,185,129,0.14); --ok-text: #6ee7b7;
+      --primary: #f4f4f5; --primary-text: #09090b; --shadow-sm: 0 1px 2px rgba(0,0,0,0.35); --header-bg: rgba(24,24,27,0.92); color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", system-ui, sans-serif; font-size: 14px; line-height: 1.45; }
+    button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    svg { display: block; flex-shrink: 0; } .hidden { display: none !important; }
+    .header { position: sticky; top: 0; z-index: 30; background: var(--header-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+    .header-inner { max-width: 720px; margin: 0 auto; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+    .title { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .container { max-width: 720px; margin: 0 auto; padding: 12px 12px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted); }
+    .badge-ok { background: var(--ok-soft); color: var(--ok-text); border-color: transparent; }
+    .btn { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .pair-row { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    @media (min-width: 520px) { .pair-row { flex-direction: row; } }
+    .qr-box { padding: 6px; background: #fff; border-radius: 10px; border: 1px solid var(--border); }
+    .qr-box canvas { display: block; width: 108px; height: 108px; image-rendering: pixelated; }
+    .code-big { font-family: ui-monospace, monospace; font-size: 22px; font-weight: 800; letter-spacing: 0.14em; color: var(--accent-text); }
+    .input { border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface-soft); padding: 6px 8px; width: 110px; text-align: center; font-family: ui-monospace, monospace; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+    .macro-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; max-width: 440px; margin: 0 auto; aspect-ratio: 1/1; }
+    .mini-board { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; border: 2px solid var(--border-strong); background: var(--surface-soft); }
+    .mini-board.active-board { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-border); }
+    .mini-cell { border: 1px solid var(--border); border-radius: 5px; background: var(--surface); font-size: 18px; font-weight: 900; padding: 0; display: flex; align-items: center; justify-content: center; }
+    .mini-cell.x { color: var(--x-col); }
+    .mini-cell.o { color: var(--o-col); }
+    .won-overlay { position: absolute; inset: 0; border-radius: 8px; background: rgba(255,255,255,0.82); display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 900; }
+    html.dark .won-overlay { background: rgba(24,24,27,0.82); }
+    .won-overlay.x { color: var(--x-col); }
+    .won-overlay.o { color: var(--o-col); }
+    .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 60; padding: 10px 16px; border-radius: 12px; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">極限大井字過三關</h1>
+          <p class="subtitle">9 個細盤連環鬥智 · 支援單機同雙機 WebRTC</p>
+        </div>
+      </div>
+      <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色／淺色模式">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="row"><strong>雙機配對（唔連亦可單機輪流玩）</strong><span id="connBadge" class="badge">單機模式</span></div>
+      <div class="pair-row">
+        <div class="qr-box"><canvas id="qrCanvas" width="108" height="108"></canvas></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start;">
+          <div id="myCodeLabel" class="code-big">------</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button id="copyLinkBtn" type="button" class="btn btn-accent">複製連結</button>
+            <input id="joinInput" type="text" maxlength="6" class="input" placeholder="對方房號">
+            <button id="joinBtn" type="button" class="btn btn-primary">加入</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <strong id="turnLabel">輪到 X 落子（可揀任何紫框細盤）</strong>
+        <button id="resetBtn" type="button" class="btn">重開一局</button>
+      </div>
+      <div id="macroBoard" class="macro-board"></div>
+    </section>
+  </main>
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const PREFIX = 'hkt-uttt-';
+      const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+      const state = {
+        peer: null, conn: null, myCode: '', online: false, myMark: 'X',
+        boards: Array.from({ length: 9 }, function () { return new Array(9).fill(''); }),
+        macro: new Array(9).fill(''),
+        turn: 'X', nextBoard: -1, winner: ''
+      };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'), iconMoon: document.getElementById('iconMoon'), iconSun: document.getElementById('iconSun'), metaThemeColor: document.getElementById('metaThemeColor'),
+        connBadge: document.getElementById('connBadge'), qrCanvas: document.getElementById('qrCanvas'), myCodeLabel: document.getElementById('myCodeLabel'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'), joinInput: document.getElementById('joinInput'), joinBtn: document.getElementById('joinBtn'),
+        turnLabel: document.getElementById('turnLabel'), resetBtn: document.getElementById('resetBtn'), macroBoard: document.getElementById('macroBoard'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      function showToast(msg) {
+        dom.toastBanner.textContent = msg; dom.toastBanner.className = 'toast show';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 2000);
+      }
+      function checkWin(arr) {
+        for (let i = 0; i < LINES.length; i++) {
+          const [a, b, c] = LINES[i];
+          if (arr[a] && arr[a] !== 'D' && arr[a] === arr[b] && arr[a] === arr[c]) return arr[a];
+        }
+        return arr.every(Boolean) ? 'D' : '';
+      }
+      function resetGame() {
+        state.boards = Array.from({ length: 9 }, function () { return new Array(9).fill(''); });
+        state.macro = new Array(9).fill('');
+        state.turn = 'X'; state.nextBoard = -1; state.winner = '';
+        render();
+      }
+      function applyMove(bi, ci, sendRemote) {
+        if (state.winner || state.macro[bi] || state.boards[bi][ci]) return;
+        if (state.nextBoard !== -1 && state.nextBoard !== bi) return;
+        if (sendRemote && state.online && state.turn !== state.myMark) return;
+
+        state.boards[bi][ci] = state.turn;
+        const miniW = checkWin(state.boards[bi]);
+        if (miniW) state.macro[bi] = miniW;
+        const macroW = checkWin(state.macro);
+        if (macroW) state.winner = macroW;
+        state.nextBoard = state.macro[ci] ? -1 : ci;
+        state.turn = state.turn === 'X' ? 'O' : 'X';
+        if (sendRemote && state.conn && state.conn.open) state.conn.send({ type: 'move', bi: bi, ci: ci });
+        render();
+      }
+      function render() {
+        if (state.winner) {
+          dom.turnLabel.textContent = state.winner === 'D' ? '平手和局！' : (state.winner + ' 贏咗呢一局！');
+        } else {
+          const who = state.online ? (state.turn === state.myMark ? ('輪到你 (' + state.myMark + ')') : ('等對方 (' + state.turn + ')')) : ('輪到 ' + state.turn + ' 落子');
+          dom.turnLabel.textContent = who + (state.nextBoard === -1 ? '（自由揀盤）' : '（須落紫框細盤）');
+        }
+        dom.macroBoard.replaceChildren();
+        for (let bi = 0; bi < 9; bi++) {
+          const mb = document.createElement('div');
+          const isActive = !state.winner && !state.macro[bi] && (state.nextBoard === -1 || state.nextBoard === bi);
+          mb.className = 'mini-board' + (isActive ? ' active-board' : '');
+          for (let ci = 0; ci < 9; ci++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const v = state.boards[bi][ci];
+            btn.className = 'mini-cell' + (v === 'X' ? ' x' : (v === 'O' ? ' o' : ''));
+            btn.textContent = v;
+            btn.addEventListener('click', (function (bIdx, cIdx) {
+              return function () { applyMove(bIdx, cIdx, true); };
+            })(bi, ci));
+            mb.appendChild(btn);
+          }
+          if (state.macro[bi]) {
+            const ov = document.createElement('div');
+            ov.className = 'won-overlay' + (state.macro[bi] === 'X' ? ' x' : (state.macro[bi] === 'O' ? ' o' : ''));
+            ov.textContent = state.macro[bi] === 'D' ? '=' : state.macro[bi];
+            mb.appendChild(ov);
+          }
+          dom.macroBoard.appendChild(mb);
+        }
+      }
+      function bindConn(conn) {
+        state.conn = conn;
+        conn.on('open', function () {
+          state.online = true;
+          dom.connBadge.textContent = '已連線 · 你係 ' + state.myMark;
+          dom.connBadge.className = 'badge badge-ok';
+          showToast('已配對！你執 ' + state.myMark);
+          render();
+        });
+        conn.on('data', function (d) {
+          if (d && d.type === 'move') applyMove(d.bi, d.ci, false);
+          else if (d && d.type === 'reset') resetGame();
+        });
+        conn.on('close', function () { state.online = false; dom.connBadge.textContent = '對手已離線'; dom.connBadge.className = 'badge'; });
+      }
+      function drawQr(text) {
+        const c = dom.qrCanvas, ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        if (typeof window.qrcode !== 'function') return;
+        const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+        const cnt = qr.getModuleCount(), cell = Math.floor(c.width / (cnt + 4)), off = Math.floor((c.width - cell * cnt) / 2);
+        ctx.fillStyle = '#111827';
+        for (let r = 0; r < cnt; r++) for (let col = 0; col < cnt; col++) if (qr.isDark(r, col)) ctx.fillRect(off + col * cell, off + r * cell, cell, cell);
+      }
+      function genCode() {
+        const a = new Uint8Array(6); crypto.getRandomValues(a);
+        let s = ''; for (let i = 0; i < 6; i++) s += CHARS.charAt(a[i] % CHARS.length);
+        return s;
+      }
+      function initPeer() {
+        state.myCode = genCode(); dom.myCodeLabel.textContent = state.myCode;
+        drawQr(location.origin + location.pathname + '?room=' + state.myCode);
+        state.peer = new window.Peer(PREFIX + state.myCode, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+        state.peer.on('open', function () {
+          const rm = new URLSearchParams(location.search).get('room');
+          if (rm) joinRoom(rm);
+        });
+        state.peer.on('connection', function (c) { state.myMark = 'X'; bindConn(c); });
+      }
+      function joinRoom(raw) {
+        const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!state.peer || !state.peer.open || code.length < 4 || code === state.myCode) return;
+        state.myMark = 'O';
+        bindConn(state.peer.connect(PREFIX + code, { reliable: true }));
+      }
+
+      dom.resetBtn.addEventListener('click', function () {
+        resetGame();
+        if (state.conn && state.conn.open) state.conn.send({ type: 'reset' });
+      });
+      dom.joinBtn.addEventListener('click', function () { joinRoom(dom.joinInput.value); });
+      dom.copyLinkBtn.addEventListener('click', function () {
+        const ta = document.createElement('textarea'); ta.value = location.origin + location.pathname + '?room=' + state.myCode;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('已複製連結！');
+      });
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark); dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#7c3aed');
+      }
+      let saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+      applyTheme(saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+      dom.themeToggleBtn.addEventListener('click', function () {
+        const next = !document.documentElement.classList.contains('dark'); applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); } catch (_) {}
+      });
+      render();
+      initPeer();
+    })();
+  </script>
+</body>
+</html>

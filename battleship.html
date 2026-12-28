@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="WebRTC 雙人即時對戰海軍戰艦，雙手機各自暗中擺船，輪流開砲。">
+  <meta name="theme-color" content="#0284c7" id="metaThemeColor">
+  <title>海軍戰艦（雙人對戰）</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --bg: #f4f4f5; --surface: #ffffff; --surface-soft: #fafafa; --surface-muted: #f4f4f5;
+      --border: #e4e4e7; --border-strong: #d4d4d8; --text: #18181b; --text-muted: #52525b; --text-subtle: #71717a;
+      --accent: #0284c7; --accent-soft: #f0f9ff; --accent-border: #bae6fd; --accent-text: #0369a1;
+      --ok-soft: #ecfdf5; --ok-text: #047857; --hit: #dc2626; --miss: #94a3b8;
+      --primary: #18181b; --primary-text: #ffffff; --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --header-bg: rgba(255,255,255,0.92); color-scheme: light;
+    }
+    html.dark {
+      --bg: #09090b; --surface: #18181b; --surface-soft: #131316; --surface-muted: #27272a;
+      --border: #27272a; --border-strong: #3f3f46; --text: #f4f4f5; --text-muted: #d4d4d8; --text-subtle: #a1a1aa;
+      --accent: #38bdf8; --accent-soft: rgba(56,189,248,0.14); --accent-border: rgba(56,189,248,0.34); --accent-text: #7dd3fc;
+      --ok-soft: rgba(16,185,129,0.14); --ok-text: #6ee7b7; --hit: #ef4444; --miss: #64748b;
+      --primary: #f4f4f5; --primary-text: #09090b; --shadow-sm: 0 1px 2px rgba(0,0,0,0.35); --header-bg: rgba(24,24,27,0.92); color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", system-ui, sans-serif; font-size: 14px; line-height: 1.45; }
+    button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; } button:disabled { opacity: 0.45; cursor: not-allowed; }
+    svg { display: block; flex-shrink: 0; } .hidden { display: none !important; }
+    .header { position: sticky; top: 0; z-index: 30; background: var(--header-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+    .header-inner { max-width: 860px; margin: 0 auto; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+    .title { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .container { max-width: 860px; margin: 0 auto; padding: 12px 12px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted); }
+    .badge-ok { background: var(--ok-soft); color: var(--ok-text); border-color: transparent; }
+    .badge-accent { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border); }
+    .btn { min-height: 38px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .pair-row { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+    @media (min-width: 560px) { .pair-row { flex-direction: row; text-align: left; } }
+    .qr-box { padding: 7px; background: #fff; border-radius: 10px; border: 1px solid var(--border); }
+    .qr-box canvas { display: block; width: 120px; height: 120px; image-rendering: pixelated; }
+    .code-big { font-family: ui-monospace, monospace; font-size: 24px; font-weight: 800; letter-spacing: 0.14em; color: var(--accent-text); }
+    .input { border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface-soft); padding: 7px 10px; width: 120px; text-align: center; font-family: ui-monospace, monospace; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+    .boards-wrap { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .boards-wrap { grid-template-columns: 1fr 1fr; } }
+    .board { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 1/1; }
+    .cell { border: 1px solid var(--border-strong); border-radius: 6px; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; padding: 0; color: var(--text); }
+    .cell.ship { background: #334155; border-color: #1e293b; color: #fff; }
+    .cell.hit { background: var(--hit) !important; border-color: #991b1b !important; color: #fff !important; }
+    .cell.miss { background: var(--surface-muted) !important; color: var(--miss); }
+    .cell.can-shoot:hover { border-color: var(--accent); transform: scale(1.04); }
+    .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 60; padding: 10px 16px; border-radius: 12px; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { background: #047857 !important; color: #fff !important; }
+    .toast.error { background: #dc2626 !important; color: #fff !important; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">海軍戰艦 Battleship</h1>
+          <p class="subtitle">WebRTC 雙手機各自暗擺船 · 8×8 輪流開砲</p>
+        </div>
+      </div>
+      <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色／淺色模式">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="lobbyCard" class="card">
+      <div class="row"><strong>配對開局</strong><span id="connBadge" class="badge">初始化…</span></div>
+      <div class="pair-row">
+        <div class="qr-box"><canvas id="qrCanvas" width="120" height="120"></canvas></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:11.5px;color:var(--text-subtle);">房號（叫對方掃 QR 或入房號）</div>
+          <div id="myCodeLabel" class="code-big">------</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:inherit;">
+            <button id="copyLinkBtn" type="button" class="btn btn-accent">複製連結</button>
+            <input id="joinInput" type="text" maxlength="6" class="input" placeholder="對方房號">
+            <button id="joinBtn" type="button" class="btn btn-primary">加入</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <strong id="phaseLabel">請先配對並擺好戰艦（共 4 隻：4、3、3、2 格）</strong>
+        <div style="display:flex;gap:6px;">
+          <button id="randomShipsBtn" type="button" class="btn">隨機重擺</button>
+          <button id="readyBtn" type="button" class="btn btn-accent" disabled>準備開戰</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="boards-wrap">
+      <div class="card">
+        <div class="row"><strong>敵方海域（撳格開砲）</strong><span id="enemyLeftBadge" class="badge">剩 12 格</span></div>
+        <div id="enemyBoard" class="board"></div>
+      </div>
+      <div class="card">
+        <div class="row"><strong>我方艦隊</strong><span id="myLeftBadge" class="badge badge-ok">剩 12 格</span></div>
+        <div id="myBoard" class="board"></div>
+      </div>
+    </section>
+  </main>
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const PREFIX = 'hkt-bs-';
+      const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const SIZE = 8;
+      const SHIPS = [4, 3, 3, 2]; // 總共 12 格
+      const TOTAL_SHIP_CELLS = 12;
+
+      const state = {
+        peer: null, conn: null, myCode: '', isHost: true,
+        myGrid: new Array(SIZE * SIZE).fill(0),       // 0=空 1=船 2=中彈 3=落空
+        enemyView: new Array(SIZE * SIZE).fill(0),    // 0=未知 2=中彈 3=落空
+        myReady: false, enemyReady: false, myTurn: false,
+        playing: false, gameOver: false, myHits: 0, enemyHits: 0
+      };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'), iconMoon: document.getElementById('iconMoon'), iconSun: document.getElementById('iconSun'), metaThemeColor: document.getElementById('metaThemeColor'),
+        connBadge: document.getElementById('connBadge'), qrCanvas: document.getElementById('qrCanvas'), myCodeLabel: document.getElementById('myCodeLabel'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'), joinInput: document.getElementById('joinInput'), joinBtn: document.getElementById('joinBtn'),
+        phaseLabel: document.getElementById('phaseLabel'), randomShipsBtn: document.getElementById('randomShipsBtn'), readyBtn: document.getElementById('readyBtn'),
+        enemyBoard: document.getElementById('enemyBoard'), myBoard: document.getElementById('myBoard'),
+        enemyLeftBadge: document.getElementById('enemyLeftBadge'), myLeftBadge: document.getElementById('myLeftBadge'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      function showToast(msg, type) {
+        dom.toastBanner.textContent = msg; dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 2200);
+      }
+      function placeRandomShips() {
+        const g = new Array(SIZE * SIZE).fill(0);
+        for (let s = 0; s < SHIPS.length; s++) {
+          const len = SHIPS[s];
+          let placed = false;
+          for (let tries = 0; tries < 200 && !placed; tries++) {
+            const horiz = Math.random() < 0.5;
+            const r = Math.floor(Math.random() * (horiz ? SIZE : SIZE - len + 1));
+            const c = Math.floor(Math.random() * (horiz ? SIZE - len + 1 : SIZE));
+            let ok = true;
+            for (let k = 0; k < len; k++) {
+              const idx = (horiz ? r : r + k) * SIZE + (horiz ? c + k : c);
+              if (g[idx] !== 0) { ok = false; break; }
+            }
+            if (ok) {
+              for (let k = 0; k < len; k++) g[(horiz ? r : r + k) * SIZE + (horiz ? c + k : c)] = 1;
+              placed = true;
+            }
+          }
+        }
+        state.myGrid = g;
+        renderBoards();
+      }
+      function renderBoards() {
+        dom.myBoard.replaceChildren();
+        dom.enemyBoard.replaceChildren();
+        for (let i = 0; i < SIZE * SIZE; i++) {
+          const mc = document.createElement('div');
+          mc.className = 'cell';
+          if (state.myGrid[i] === 1) { mc.classList.add('ship'); mc.textContent = '■'; }
+          else if (state.myGrid[i] === 2) { mc.classList.add('hit'); mc.textContent = '×'; }
+          else if (state.myGrid[i] === 3) { mc.classList.add('miss'); mc.textContent = '•'; }
+          dom.myBoard.appendChild(mc);
+
+          const ec = document.createElement('button');
+          ec.type = 'button';
+          ec.className = 'cell';
+          if (state.enemyView[i] === 2) { ec.classList.add('hit'); ec.textContent = '🔥'; }
+          else if (state.enemyView[i] === 3) { ec.classList.add('miss'); ec.textContent = '•'; }
+          else if (state.playing && state.myTurn && !state.gameOver) {
+            ec.classList.add('can-shoot');
+            ec.addEventListener('click', (function (idx) {
+              return function () { fireAt(idx); };
+            })(i));
+          }
+          dom.enemyBoard.appendChild(ec);
+        }
+        dom.myLeftBadge.textContent = '剩 ' + Math.max(0, TOTAL_SHIP_CELLS - state.enemyHits) + ' 格';
+        dom.enemyLeftBadge.textContent = '剩 ' + Math.max(0, TOTAL_SHIP_CELLS - state.myHits) + ' 格';
+      }
+      function fireAt(idx) {
+        if (!state.playing || !state.myTurn || state.enemyView[idx] !== 0 || !state.conn) return;
+        state.myTurn = false;
+        state.conn.send({ type: 'fire', idx: idx });
+        dom.phaseLabel.textContent = '等對方開砲結果…';
+        renderBoards();
+      }
+      function checkStartGame() {
+        if (state.myReady && state.enemyReady) {
+          state.playing = true;
+          state.gameOver = false;
+          state.myTurn = state.isHost;
+          dom.phaseLabel.textContent = state.myTurn ? '輪到你開砲！' : '輪到對方開砲…';
+          dom.randomShipsBtn.disabled = true;
+          dom.readyBtn.disabled = true;
+          showToast('開戰！', 'success');
+          renderBoards();
+        }
+      }
+      function handleData(d) {
+        if (!d || !d.type) return;
+        if (d.type === 'ready') {
+          state.enemyReady = true;
+          checkStartGame();
+          if (!state.playing) showToast('對方已經準備好！');
+        } else if (d.type === 'fire') {
+          const hit = state.myGrid[d.idx] === 1;
+          state.myGrid[d.idx] = hit ? 2 : 3;
+          if (hit) state.enemyHits++;
+          const lost = state.enemyHits >= TOTAL_SHIP_CELLS;
+          state.conn.send({ type: 'result', idx: d.idx, hit: hit, lost: lost });
+          if (lost) {
+            state.gameOver = true;
+            dom.phaseLabel.textContent = '你輸咗！全軍覆沒';
+            showToast('我方艦隊沉沒…', 'error');
+          } else {
+            state.myTurn = true;
+            dom.phaseLabel.textContent = hit ? '中彈！輪到你反擊' : '對方落空！輪到你開砲';
+          }
+          renderBoards();
+        } else if (d.type === 'result') {
+          state.enemyView[d.idx] = d.hit ? 2 : 3;
+          if (d.hit) state.myHits++;
+          if (d.lost) {
+            state.gameOver = true;
+            dom.phaseLabel.textContent = '恭喜你贏咗！擊沉敵方全艦隊';
+            showToast('勝利！', 'success');
+          } else {
+            dom.phaseLabel.textContent = d.hit ? '命中！等對方反擊' : '落空…等對方開砲';
+          }
+          renderBoards();
+        }
+      }
+      function bindConn(conn) {
+        state.conn = conn;
+        conn.on('open', function () {
+          dom.connBadge.textContent = '已連線 ✓';
+          dom.connBadge.className = 'badge badge-ok';
+          dom.readyBtn.disabled = false;
+          dom.phaseLabel.textContent = '已配對！擺好艦隊後撳「準備開戰」';
+          showToast('對手已加入！', 'success');
+        });
+        conn.on('data', handleData);
+        conn.on('close', function () {
+          dom.connBadge.textContent = '對手已離開';
+          dom.connBadge.className = 'badge';
+        });
+      }
+      function drawQr(text) {
+        const c = dom.qrCanvas, ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        if (typeof window.qrcode !== 'function') return;
+        const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+        const cnt = qr.getModuleCount(), cell = Math.floor(c.width / (cnt + 4)), off = Math.floor((c.width - cell * cnt) / 2);
+        ctx.fillStyle = '#111827';
+        for (let r = 0; r < cnt; r++) for (let col = 0; col < cnt; col++) if (qr.isDark(r, col)) ctx.fillRect(off + col * cell, off + r * cell, cell, cell);
+      }
+      function genCode() {
+        const a = new Uint8Array(6); crypto.getRandomValues(a);
+        let s = ''; for (let i = 0; i < 6; i++) s += CHARS.charAt(a[i] % CHARS.length);
+        return s;
+      }
+      function initPeer() {
+        state.myCode = genCode();
+        dom.myCodeLabel.textContent = state.myCode;
+        drawQr(location.origin + location.pathname + '?room=' + state.myCode);
+        state.peer = new window.Peer(PREFIX + state.myCode, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+        state.peer.on('open', function () {
+          dom.connBadge.textContent = '等待對手';
+          const rm = new URLSearchParams(location.search).get('room');
+          if (rm) joinRoom(rm);
+        });
+        state.peer.on('connection', function (c) { state.isHost = true; bindConn(c); });
+      }
+      function joinRoom(raw) {
+        const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!state.peer || !state.peer.open || code.length < 4 || code === state.myCode) return;
+        state.isHost = false;
+        bindConn(state.peer.connect(PREFIX + code, { reliable: true }));
+      }
+
+      dom.randomShipsBtn.addEventListener('click', placeRandomShips);
+      dom.readyBtn.addEventListener('click', function () {
+        if (!state.conn || !state.conn.open) return;
+        state.myReady = true;
+        dom.readyBtn.disabled = true;
+        dom.randomShipsBtn.disabled = true;
+        dom.phaseLabel.textContent = '已準備好，等對方開戰…';
+        state.conn.send({ type: 'ready' });
+        checkStartGame();
+      });
+      dom.joinBtn.addEventListener('click', function () { joinRoom(dom.joinInput.value); });
+      dom.copyLinkBtn.addEventListener('click', function () {
+        const ta = document.createElement('textarea'); ta.value = location.origin + location.pathname + '?room=' + state.myCode;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('已複製連結！', 'success');
+      });
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark); dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#0284c7');
+      }
+      let saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+      applyTheme(saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+      dom.themeToggleBtn.addEventListener('click', function () {
+        const next = !document.documentElement.classList.contains('dark'); applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); } catch (_) {}
+      });
+      placeRandomShips();
+      initPeer();
+    })();
+  </script>
+</body>
+</html>
