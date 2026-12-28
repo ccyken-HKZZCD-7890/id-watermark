@@ -83,7 +83,7 @@
   </header>
 
   <main class="container">
-    <section class="card">
+    <section id="lobbyCard" class="card">
       <div class="row"><strong>配對好友</strong><span id="connBadge" class="badge">等待連線</span></div>
       <div class="pair-row">
         <div class="qr-box"><canvas id="qrCanvas" width="106" height="106"></canvas></div>
@@ -126,6 +126,9 @@
         <button id="actBuildShieldBtn" type="button" class="btn btn-accent" style="flex:1;">起保護罩 +1</button>
         <button id="actBuildJetBtn" type="button" class="btn btn-primary" style="flex:1;">起戰機</button>
         <button id="actAttackBtn" type="button" class="btn" style="flex:1;background:var(--danger);border-color:var(--danger);color:#fff;">💥 轟炸對方</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-subtle);line-height:1.5;border-top:1px dashed var(--border);padding-top:8px;">
+        <strong>玩法提示：</strong>① 兩邊暗中猜拳 → ② 贏咗揀一樣行動：先插滿 <strong>3 枝旗</strong>先可以<strong>起戰機</strong>；<strong>保護罩</strong>最多擋 3 下；③ 有戰機再猜贏就可<strong>轟炸對方</strong>（先拆罩 → 再打旗 → 最後炸爆「天・下・太・平」4 格即贏！）
       </div>
     </section>
   </main>
@@ -239,10 +242,15 @@
       function bindConn(conn) {
         state.conn = conn;
         conn.on('open', function () {
+          document.getElementById('lobbyCard').classList.add('hidden');
           dom.connBadge.textContent = '已連線 ✓'; dom.connBadge.className = 'badge badge-ok';
           dom.statusText.textContent = '已配對！請揀包剪揼出拳';
           showToast('好友已加入！', 'success');
           render();
+        });
+        conn.on('close', function () {
+          document.getElementById('lobbyCard').classList.remove('hidden');
+          dom.connBadge.textContent = '對手已斷線'; dom.connBadge.className = 'badge';
         });
         conn.on('data', function (d) {
           if (!d || !d.type) return;

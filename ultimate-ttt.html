@@ -83,7 +83,7 @@
   </header>
 
   <main class="container">
-    <section class="card">
+    <section id="lobbyCard" class="card">
       <div class="row"><strong>雙機配對（唔連亦可單機輪流玩）</strong><span id="connBadge" class="badge">單機模式</span></div>
       <div class="pair-row">
         <div class="qr-box"><canvas id="qrCanvas" width="108" height="108"></canvas></div>
@@ -201,10 +201,21 @@
         state.conn = conn;
         conn.on('open', function () {
           state.online = true;
+          document.getElementById('lobbyCard').classList.add('hidden');
           dom.connBadge.textContent = '已連線 · 你係 ' + state.myMark;
           dom.connBadge.className = 'badge badge-ok';
           showToast('已配對！你執 ' + state.myMark);
           render();
+        });
+        conn.on('data', function (d) {
+          if (d && d.type === 'move') applyMove(d.bi, d.ci, false);
+          else if (d && d.type === 'reset') resetGame();
+        });
+        conn.on('close', function () {
+          state.online = false;
+          document.getElementById('lobbyCard').classList.remove('hidden');
+          dom.connBadge.textContent = '對手已離線';
+          dom.connBadge.className = 'badge';
         });
         conn.on('data', function (d) {
           if (d && d.type === 'move') applyMove(d.bi, d.ci, false);

@@ -265,12 +265,14 @@
         conn.on('open', function () {
           dom.connBadge.textContent = '已連線 ✓';
           dom.connBadge.className = 'badge badge-ok';
+          document.getElementById('lobbyCard').classList.add('hidden');
           dom.readyBtn.disabled = false;
           dom.phaseLabel.textContent = '已配對！擺好艦隊後撳「準備開戰」';
           showToast('對手已加入！', 'success');
         });
         conn.on('data', handleData);
         conn.on('close', function () {
+          document.getElementById('lobbyCard').classList.remove('hidden');
           dom.connBadge.textContent = '對手已離開';
           dom.connBadge.className = 'badge';
         });

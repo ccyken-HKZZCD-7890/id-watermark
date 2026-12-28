@@ -117,7 +117,13 @@
     </section>
 
     <section id="photoCard" class="card hidden">
-      <div class="row"><strong>最新拍攝相片</strong><a id="dlPhotoBtn" class="btn btn-accent" download="remote_photo.jpg">下載相片</a></div>
+      <div class="row">
+        <strong>最新拍攝相片</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="sharePhotoBtn" type="button" class="btn btn-accent hidden">存入相簿／分享</button>
+          <a id="dlPhotoBtn" class="btn btn-primary" download="remote_photo.jpg">存去檔案</a>
+        </div>
+      </div>
       <img id="photoPreview" class="photo-preview" alt="遙控拍攝相片">
     </section>
   </main>
@@ -129,7 +135,7 @@
       const THEME_KEY = 'my_tools_hub_theme_v1';
       const PREFIX = 'hkt-cam-';
       const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const state = { peer: null, conn: null, stream: null, facing: 'environment', code: '', themeOverride: null };
+      const state = { peer: null, conn: null, stream: null, facing: 'environment', code: '', lastBlob: null, themeOverride: null };
       let toastTimer = null;
 
       const dom = {
@@ -139,32 +145,35 @@
         flipCamBtn: document.getElementById('flipCamBtn'), localSnapBtn: document.getElementById('localSnapBtn'), qrCanvas: document.getElementById('qrCanvas'), camCodeLabel: document.getElementById('camCodeLabel'),
         remoteCard: document.getElementById('remoteCard'), remoteStatus: document.getElementById('remoteStatus'), joinInput: document.getElementById('joinInput'), joinBtn: document.getElementById('joinBtn'),
         remoteVideo: document.getElementById('remoteVideo'), snapBtn: document.getElementById('snapBtn'), timerSnapBtn: document.getElementById('timerSnapBtn'),
-        photoCard: document.getElementById('photoCard'), photoPreview: document.getElementById('photoPreview'), dlPhotoBtn: document.getElementById('dlPhotoBtn'),
+        photoCard: document.getElementById('photoCard'), photoPreview: document.getElementById('photoPreview'), sharePhotoBtn: document.getElementById('sharePhotoBtn'), dlPhotoBtn: document.getElementById('dlPhotoBtn'),
         toastBanner: document.getElementById('toastBanner')
       };
-
-      function showToast(msg, type) {
-        dom.toastBanner.textContent = msg; dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 2200);
+      function canSharePhoto(blob) {
+        try {
+          if (!blob || typeof navigator.canShare !== 'function' || typeof File !== 'function') return false;
+          return navigator.canShare({ files: [new File([blob], 'remote_photo.jpg', { type: 'image/jpeg' })] });
+        } catch (_) { return false; }
       }
-      function genCode() {
-        const a = new Uint8Array(6); crypto.getRandomValues(a);
-        let s = ''; for (let i = 0; i < 6; i++) s += CHARS.charAt(a[i] % CHARS.length);
-        return s;
+      function dataUrlToBlob(url) {
+        const parts = url.split(',');
+        const bin = atob(parts[1] || '');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: 'image/jpeg' });
       }
-      function drawQr(text) {
-        const c = dom.qrCanvas, ctx = c.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-        if (typeof window.qrcode !== 'function') return;
-        const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
-        const cnt = qr.getModuleCount(), cell = Math.floor(c.width / (cnt + 4)), off = Math.floor((c.width - cell * cnt) / 2);
-        ctx.fillStyle = '#111827';
-        for (let r = 0; r < cnt; r++) for (let col = 0; col < cnt; col++) if (qr.isDark(r, col)) ctx.fillRect(off + col * cell, off + r * cell, cell, cell);
+      function showCapturedPhoto(dataUrl) {
+        state.lastBlob = dataUrlToBlob(dataUrl);
+        dom.photoPreview.src = dataUrl;
+        dom.dlPhotoBtn.href = dataUrl;
+        dom.sharePhotoBtn.classList.toggle('hidden', !canSharePhoto(state.lastBlob));
+        dom.photoCard.classList.remove('hidden');
       }
       async function startCamera() {
         if (state.stream) state.stream.getTracks().forEach(function (t) { t.stop(); });
-        state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: state.facing }, audio: false });
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: state.facing, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
         dom.camVideo.srcObject = state.stream;
       }
       function captureAndSend(delaySec) {
@@ -174,16 +183,14 @@
           dom.camCountdown.classList.add('hidden');
           const v = dom.camVideo;
           const c = document.createElement('canvas');
-          c.width = v.videoWidth || 1280;
-          c.height = v.videoHeight || 720;
+          c.width = v.videoWidth || 1920;
+          c.height = v.videoHeight || 1080;
           c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-          const dataUrl = c.toDataURL('image/jpeg', 0.9);
+          const dataUrl = c.toDataURL('image/jpeg', 0.95);
           c.width = 0; c.height = 0;
-          dom.photoPreview.src = dataUrl;
-          dom.dlPhotoBtn.href = dataUrl;
-          dom.photoCard.classList.remove('hidden');
+          showCapturedPhoto(dataUrl);
           if (state.conn && state.conn.open) state.conn.send({ type: 'photo', dataUrl: dataUrl });
-          showToast('咔嚓！已影相', 'success');
+          showToast('咔嚓！已影高清相', 'success');
         }
         if (remain <= 0) { doShot(); return; }
         dom.camCountdown.textContent = String(remain);
@@ -242,14 +249,22 @@
         });
         conn.on('data', function (d) {
           if (d && d.type === 'photo' && d.dataUrl) {
-            dom.photoPreview.src = d.dataUrl;
-            dom.dlPhotoBtn.href = d.dataUrl;
-            dom.photoCard.classList.remove('hidden');
-            showToast('收到最新相片！', 'success');
+            showCapturedPhoto(d.dataUrl);
+            showToast('收到最新高清相片！', 'success');
           }
         });
       }
 
+      dom.sharePhotoBtn.addEventListener('click', async function () {
+        if (!state.lastBlob) return;
+        try {
+          const f = new File([state.lastBlob], 'remote_photo.jpg', { type: 'image/jpeg' });
+          await navigator.share({ files: [f], title: '遠程拍攝相片' });
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          showToast('未能開啟分享，可長按圖片存入相簿', 'error');
+        }
+      });
       dom.beRemoteBtn.addEventListener('click', function () { openRemote(''); });
       dom.joinBtn.addEventListener('click', function () { connectRemote(dom.joinInput.value); });
       dom.snapBtn.addEventListener('click', function () { if (state.conn && state.conn.open) state.conn.send({ type: 'snap', delay: 0 }); });
