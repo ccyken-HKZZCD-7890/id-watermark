@@ -473,14 +473,12 @@
               <input id="wmAngle" type="range" min="-60" max="60" step="5" value="-25" class="w-full accent-emerald-600">
             </div>
 
-            <div id="tileGapInfo" class="flex flex-col justify-center">
+            <div id="tileGapWrap">
               <div class="flex justify-between text-[11px] mb-1">
                 <span class="text-zinc-600 dark:text-zinc-300">鋪滿間距</span>
-                <span class="font-bold text-emerald-700 dark:text-emerald-400">疏（固定）</span>
+                <span id="valGap" class="font-bold tabular-nums">疏</span>
               </div>
-              <div class="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                <div class="h-full w-4/5 rounded-full bg-emerald-500/70"></div>
-              </div>
+              <input id="wmGap" type="range" min="1" max="3" step="0.2" value="2.6" class="w-full accent-emerald-600">
             </div>
           </div>
 
@@ -913,10 +911,12 @@
         wmFontSize: document.getElementById('wmFontSize'),
         wmOpacity: document.getElementById('wmOpacity'),
         wmAngle: document.getElementById('wmAngle'),
-        tileGapInfo: document.getElementById('tileGapInfo'),
+        wmGap: document.getElementById('wmGap'),
+        tileGapWrap: document.getElementById('tileGapWrap'),
         valFontSize: document.getElementById('valFontSize'),
         valOpacity: document.getElementById('valOpacity'),
         valAngle: document.getElementById('valAngle'),
+        valGap: document.getElementById('valGap'),
         wmColorPicker: document.getElementById('wmColorPicker'),
         valColorHex: document.getElementById('valColorHex'),
         colorSwatches: Array.from(document.querySelectorAll('.color-swatch')),
@@ -1769,7 +1769,7 @@
             maxLineW = Math.max(maxLineW, ctx.measureText(lines[i]).width);
           }
           const blockH = lines.length * lineHeight;
-          const gapFactor = 2.6; // 固定間距為「疏」
+          const gapFactor = Number(dom.wmGap.value);
           const stepX = Math.max(fontSize * 3, maxLineW * (0.75 + gapFactor * 0.25) + fontSize * 1.2);
           const stepY = Math.max(fontSize * 2.5, blockH * gapFactor + fontSize * 1.2);
           const diag = Math.hypot(w, h);
@@ -2253,7 +2253,7 @@
           );
         }
         const isTile = state.wmPosition === 'tile';
-        dom.tileGapInfo.classList.toggle('hidden', !isTile);
+        dom.tileGapWrap.classList.toggle('hidden', !isTile);
         dom.customPosWrap.classList.toggle('hidden', isTile);
         if (!isTile) syncCustomPosSliders();
         updateToolButtons();
@@ -3040,6 +3040,11 @@
         });
         dom.wmAngle.addEventListener('input', function () {
           dom.valAngle.textContent = dom.wmAngle.value + '°';
+          paintPreviewFrame(false);
+        });
+        dom.wmGap.addEventListener('input', function () {
+          const v = Number(dom.wmGap.value);
+          dom.valGap.textContent = v < 1.5 ? '密' : v > 2.2 ? '疏' : '中';
           paintPreviewFrame(false);
         });
         dom.wmPosX.addEventListener('input', function () {
