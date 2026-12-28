@@ -108,12 +108,16 @@
     }
     .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .icon-btn {
-      width: 38px; height: 38px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-muted);
-      display: inline-flex; align-items: center; justify-content: center;
-      text-decoration: none; flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex-shrink: 0;
     }
     .title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -154,7 +158,10 @@
       color: var(--text);
       font-size: 13px;
       font-weight: 600;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       text-decoration: none;
     }
     .btn:active { opacity: 0.85; }
@@ -163,6 +170,7 @@
     .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
     .btn-sm { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
     .btn-xs { min-height: 28px; padding: 0 7px; border-radius: 7px; font-size: 11px; }
+    .btn.is-active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 
     .empty-box {
       padding: 28px 16px;
@@ -177,9 +185,14 @@
     }
     .empty-box.dragover { border-color: var(--accent); background: var(--accent-soft); }
     .empty-icon {
-      width: 54px; height: 54px; border-radius: 16px;
-      background: var(--accent-soft); color: var(--accent);
-      display: flex; align-items: center; justify-content: center;
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .toolbar { display: flex; flex-direction: column; gap: 10px; }
@@ -196,14 +209,18 @@
       outline: none;
     }
     .input:focus, .select:focus { border-color: var(--accent); }
-
     .range-input { width: 140px; }
 
     .badge {
-      display: inline-flex; align-items: center;
-      padding: 2px 7px; border-radius: 6px;
-      font-size: 10.5px; font-weight: 700;
-      background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
       white-space: nowrap;
     }
     .badge-ok { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald-text); }
@@ -212,7 +229,6 @@
     .progress-track { width: 100%; height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
     .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.15s; }
 
-    /* 頁面縮圖格仔 */
     .pages-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -258,6 +274,7 @@
     }
 
     .thumb-stage {
+      position: relative;
       aspect-ratio: 3 / 4;
       border-radius: 9px;
       background: var(--surface-soft);
@@ -276,6 +293,103 @@
       border-radius: 3px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
       transition: transform 0.18s ease;
+    }
+
+    .thumb-zoom-btn {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(24, 24, 27, 0.82);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .thumb-zoom-btn:active { opacity: 0.85; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(9, 9, 11, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 1040px;
+      height: calc(100vh - 20px);
+      height: calc(100dvh - 20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .modal-title {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .modal-stage {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      padding: 10px;
+      background: var(--bg);
+    }
+    .modal-canvas {
+      display: block;
+      margin: auto;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+    }
+    .modal-loading {
+      margin: auto;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-subtle);
+    }
+    .modal-foot {
+      padding: 9px 12px max(9px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .page-actions {
@@ -346,7 +460,7 @@
         </a>
         <div style="min-width:0;">
           <h1 class="title">萬用 PDF 工具箱</h1>
-          <p class="subtitle">#41 & #42 · 合併・拆分・旋轉・轉高清圖（檔案零上傳）</p>
+          <p class="subtitle">#41 &amp; #42 · 合併・拆分・旋轉・轉高清圖（檔案零上傳）</p>
         </div>
       </div>
       <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色或淺色模式">
@@ -368,7 +482,6 @@
       未能載入 PDF 套件（pdf-lib / PDF.js），請確認已連接上網並重新整理頁面。
     </div>
 
-    <!-- 空白引導區 -->
     <section id="emptyState" class="empty-box">
       <div class="empty-icon" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -385,7 +498,6 @@
       <label for="pdfInput" class="btn btn-accent" style="cursor:pointer;">+ 揀選 PDF 檔案</label>
     </section>
 
-    <!-- 進度顯示 -->
     <section id="progressCard" class="card hidden progress-wrap">
       <div class="tool-row">
         <strong id="progressText" style="font-size:12.5px;">處理中…</strong>
@@ -396,7 +508,6 @@
       </div>
     </section>
 
-    <!-- 工作區工具列 -->
     <section id="toolbarCard" class="card toolbar hidden">
       <div class="tool-row">
         <div class="tool-group">
@@ -417,10 +528,9 @@
           <input id="rangeInput" type="text" class="input range-input" placeholder="頁碼例如：1-3, 5">
           <button id="applyRangeBtn" type="button" class="btn btn-sm">按範圍選取</button>
         </div>
-        <span style="font-size:11px;color:var(--text-subtle);">點選縮圖可直接勾選／取消該頁</span>
+        <span style="font-size:11px;color:var(--text-subtle);">點選縮圖可直接勾選／取消該頁；右下角「放大」可彈出高清大圖</span>
       </div>
 
-      <!-- 匯出面板 -->
       <div class="export-grid">
         <div class="export-box">
           <h3 class="export-title">#41 匯出合併／拆分 PDF</h3>
@@ -448,13 +558,43 @@
       </div>
     </section>
 
-    <!-- 頁面縮圖清單 -->
     <section id="pagesGrid" class="pages-grid hidden"></section>
 
     <footer class="footer">
       依靠 CDN 載入 <code>pdf-lib</code> 與 <code>PDF.js</code>，支援中文 CMap；你嘅 PDF 檔案 100% 留喺瀏覽器本機處理，絕不上傳。
     </footer>
   </main>
+
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="PDF 頁面放大預覽">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title tabular">頁面預覽</div>
+        <div class="tool-group" style="flex-shrink:0;">
+          <button id="modalSelectBtn" type="button" class="btn btn-sm">已選取</button>
+          <button id="modalRotateBtn" type="button" class="btn btn-sm">↻ 90°</button>
+          <button id="modalCloseBtn" type="button" class="btn btn-sm btn-primary">關閉 ×</button>
+        </div>
+      </div>
+
+      <div id="modalStage" class="modal-stage">
+        <div id="modalLoading" class="modal-loading hidden">正在渲染高清頁面…</div>
+        <canvas id="modalCanvas" class="modal-canvas"></canvas>
+      </div>
+
+      <div class="modal-foot">
+        <div class="tool-group">
+          <button id="modalPrevBtn" type="button" class="btn btn-sm">← 上一頁</button>
+          <span id="modalPageBadge" class="badge tabular">1 / 1</span>
+          <button id="modalNextBtn" type="button" class="btn btn-sm">下一頁 →</button>
+        </div>
+        <div class="tool-group" role="group" aria-label="放大倍率">
+          <button type="button" class="btn btn-sm modal-zoom-btn is-active" data-zoom="1">1×</button>
+          <button type="button" class="btn btn-sm modal-zoom-btn" data-zoom="2">2×</button>
+          <button type="button" class="btn btn-sm modal-zoom-btn" data-zoom="3">3×</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
 
@@ -467,10 +607,13 @@
       const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
       const state = {
-        sources: {},   // sourceId -> { id, name, rawBytes, pdfjsDoc, pdfLibDoc }
-        pages: [],     // [{ uid, sourceId, sourceName, pageIndex, origPageNum, thumbUrl, extraRot, selected }]
+        sources: {},
+        pages: [],
         srcSeq: 1,
         pageSeq: 1,
+        modalIndex: -1,
+        modalZoom: 1,
+        modalRenderSeq: 0,
         themeOverride: null,
         busy: false
       };
@@ -502,10 +645,21 @@
         imgScaleSelect: document.getElementById('imgScaleSelect'),
         exportImgsBtn: document.getElementById('exportImgsBtn'),
         pagesGrid: document.getElementById('pagesGrid'),
+        previewModal: document.getElementById('previewModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalSelectBtn: document.getElementById('modalSelectBtn'),
+        modalRotateBtn: document.getElementById('modalRotateBtn'),
+        modalCloseBtn: document.getElementById('modalCloseBtn'),
+        modalStage: document.getElementById('modalStage'),
+        modalLoading: document.getElementById('modalLoading'),
+        modalCanvas: document.getElementById('modalCanvas'),
+        modalPrevBtn: document.getElementById('modalPrevBtn'),
+        modalNextBtn: document.getElementById('modalNextBtn'),
+        modalPageBadge: document.getElementById('modalPageBadge'),
+        modalZoomBtns: Array.from(document.querySelectorAll('.modal-zoom-btn')),
         toastBanner: document.getElementById('toastBanner')
       };
 
-      /* 安全 DOM 建構（零 innerHTML） */
       function el(tag, props, children) {
         const node = document.createElement(tag);
         if (props) {
@@ -535,11 +689,16 @@
         dom.toastBanner.textContent = msg;
         dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, type === 'error' ? 3800 : 2200);
+        toastTimer = setTimeout(function () {
+          dom.toastBanner.classList.remove('show');
+        }, type === 'error' ? 3800 : 2200);
       }
 
       function releaseCanvas(c) {
-        if (c) { c.width = 0; c.height = 0; }
+        if (c) {
+          c.width = 0;
+          c.height = 0;
+        }
       }
 
       function setProgress(text, pct) {
@@ -554,7 +713,6 @@
         dom.progressCard.classList.add('hidden');
       }
 
-      /* 純 JS 離線 STORE ZIP 打包器（UTF-8 支援） */
       const CRC_TABLE = (function () {
         const t = new Uint32Array(256);
         for (let n = 0; n < 256; n++) {
@@ -567,7 +725,9 @@
 
       function crc32(bytes) {
         let c = 0xFFFFFFFF;
-        for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        for (let i = 0; i < bytes.length; i++) {
+          c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        }
         return (c ^ 0xFFFFFFFF) >>> 0;
       }
 
@@ -650,7 +810,18 @@
         return ok;
       }
 
+      function closePreviewModal() {
+        state.modalRenderSeq++;
+        state.modalIndex = -1;
+        dom.previewModal.classList.add('hidden');
+        dom.modalLoading.classList.add('hidden');
+        dom.modalLoading.textContent = '正在渲染高清頁面…';
+        document.body.style.overflow = '';
+        releaseCanvas(dom.modalCanvas);
+      }
+
       function cleanupAll() {
+        closePreviewModal();
         for (let i = 0; i < state.pages.length; i++) {
           if (state.pages[i].thumbUrl) URL.revokeObjectURL(state.pages[i].thumbUrl);
         }
@@ -663,6 +834,114 @@
         }
         state.sources = {};
         state.pages = [];
+      }
+
+      function createZoomIcon() {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('width', '12');
+        svg.setAttribute('height', '12');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.4');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', '11'); c.setAttribute('cy', '11'); c.setAttribute('r', '7');
+        const l1 = document.createElementNS(ns, 'line');
+        l1.setAttribute('x1', '21'); l1.setAttribute('y1', '21'); l1.setAttribute('x2', '16.65'); l1.setAttribute('y2', '16.65');
+        const l2 = document.createElementNS(ns, 'line');
+        l2.setAttribute('x1', '11'); l2.setAttribute('y1', '8'); l2.setAttribute('x2', '11'); l2.setAttribute('y2', '14');
+        const l3 = document.createElementNS(ns, 'line');
+        l3.setAttribute('x1', '8'); l3.setAttribute('y1', '11'); l3.setAttribute('x2', '14'); l3.setAttribute('y2', '11');
+        svg.appendChild(c);
+        svg.appendChild(l1);
+        svg.appendChild(l2);
+        svg.appendChild(l3);
+        return svg;
+      }
+
+      function applyModalCanvasZoom() {
+        const c = dom.modalCanvas;
+        if (!c.width || !c.height) return;
+        const stageW = Math.max(120, dom.modalStage.clientWidth - 20);
+        const stageH = Math.max(120, dom.modalStage.clientHeight - 20);
+        const fit = Math.min(stageW / c.width, stageH / c.height);
+        c.style.width = Math.max(1, Math.round(c.width * fit * state.modalZoom)) + 'px';
+        c.style.height = Math.max(1, Math.round(c.height * fit * state.modalZoom)) + 'px';
+        for (let i = 0; i < dom.modalZoomBtns.length; i++) {
+          const btn = dom.modalZoomBtns[i];
+          btn.classList.toggle('is-active', Number(btn.getAttribute('data-zoom')) === state.modalZoom);
+        }
+      }
+
+      function updateModalMeta() {
+        const p = state.pages[state.modalIndex];
+        if (!p) return;
+        dom.modalTitle.textContent = '#' + (state.modalIndex + 1) + ' · ' + p.sourceName + '（原第 ' + p.origPageNum + ' 頁）';
+        dom.modalPageBadge.textContent = (state.modalIndex + 1) + ' / ' + state.pages.length;
+        dom.modalPrevBtn.disabled = state.modalIndex <= 0;
+        dom.modalNextBtn.disabled = state.modalIndex >= state.pages.length - 1;
+        dom.modalSelectBtn.textContent = p.selected ? '已選取 ✓' : '勾選此頁';
+        dom.modalSelectBtn.classList.toggle('is-active', p.selected);
+      }
+
+      async function renderModalPage() {
+        const p = state.pages[state.modalIndex];
+        if (!p) return;
+        const src = state.sources[p.sourceId];
+        if (!src || !src.pdfjsDoc) return;
+
+        const mySeq = ++state.modalRenderSeq;
+        updateModalMeta();
+        dom.modalLoading.textContent = '正在渲染高清頁面…';
+        dom.modalLoading.classList.remove('hidden');
+        dom.modalCanvas.classList.add('hidden');
+        dom.modalStage.scrollTop = 0;
+        dom.modalStage.scrollLeft = 0;
+
+        try {
+          const page = await src.pdfjsDoc.getPage(p.pageIndex + 1);
+          try {
+            const totalRot = ((page.rotate || 0) + p.extraRot) % 360;
+            const vpBase = page.getViewport({ scale: 1, rotation: totalRot });
+            const targetEdge = Math.min(2600, Math.max(1600, Math.round(window.innerWidth * (window.devicePixelRatio || 1.5) * 1.6)));
+            const safeScale = Math.min(3.0, Math.max(1.0, targetEdge / Math.max(vpBase.width, vpBase.height)));
+            const vp = page.getViewport({ scale: safeScale, rotation: totalRot });
+
+            if (mySeq !== state.modalRenderSeq) return;
+            const c = dom.modalCanvas;
+            c.width = Math.max(1, Math.round(vp.width));
+            c.height = Math.max(1, Math.round(vp.height));
+            const ctx = c.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            if (mySeq !== state.modalRenderSeq) return;
+
+            dom.modalLoading.classList.add('hidden');
+            c.classList.remove('hidden');
+            applyModalCanvasZoom();
+          } finally {
+            page.cleanup();
+          }
+        } catch (err) {
+          if (mySeq === state.modalRenderSeq) {
+            dom.modalLoading.textContent = '渲染失敗，請關閉再試。';
+            showToast('無法放大顯示呢一頁', 'error');
+          }
+        }
+      }
+
+      function openPreviewModal(idx) {
+        if (idx < 0 || idx >= state.pages.length) return;
+        state.modalIndex = idx;
+        state.modalZoom = 1;
+        dom.previewModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        renderModalPage();
       }
 
       function renderPages() {
@@ -683,7 +962,6 @@
         const cards = state.pages.map(function (p, idx) {
           const checkbox = el('input', {
             type: 'checkbox',
-            checked: p.selected ? 'checked' : false,
             'aria-label': '選取第 ' + (idx + 1) + ' 頁',
             onChange: function () {
               p.selected = this.checked;
@@ -711,7 +989,20 @@
                 src: p.thumbUrl,
                 alt: 'PDF 第 ' + (idx + 1) + ' 頁縮圖',
                 style: { transform: 'rotate(' + p.extraRot + 'deg)' }
-              })
+              }),
+              el('button', {
+                type: 'button',
+                className: 'thumb-zoom-btn',
+                title: '放大檢視第 ' + (idx + 1) + ' 頁',
+                'aria-label': '放大檢視第 ' + (idx + 1) + ' 頁',
+                onClick: function (e) {
+                  e.stopPropagation();
+                  openPreviewModal(idx);
+                }
+              }, [
+                createZoomIcon(),
+                el('span', { textContent: '放大' })
+              ])
             ]),
             el('div', { className: 'page-actions' }, [
               el('button', {
@@ -787,7 +1078,7 @@
             const rawBuf = await file.arrayBuffer();
             const rawBytes = new Uint8Array(rawBuf);
 
-            // 必須 slice 複製一份傳入 PDF.js Worker，避免原 ArrayBuffer 被 detach 搞爛 pdf-lib
+            // 複製一份傳畀 PDF.js Worker，避免 detach 原本畀 pdf-lib 用嘅 ArrayBuffer
             const pdfjsDoc = await window.pdfjsLib.getDocument({
               data: rawBytes.slice(0),
               cMapUrl: PDFJS_CMAP_URL,
@@ -984,7 +1275,9 @@
           applyTheme(media ? media.matches : false);
         }
         if (media && media.addEventListener) {
-          media.addEventListener('change', function (e) { if (!state.themeOverride) applyTheme(e.matches); });
+          media.addEventListener('change', function (e) {
+            if (!state.themeOverride) applyTheme(e.matches);
+          });
         }
         dom.themeToggleBtn.addEventListener('click', function () {
           const next = !document.documentElement.classList.contains('dark');
@@ -1000,27 +1293,108 @@
         this.value = '';
       });
 
-      dom.emptyState.addEventListener('dragover', function (e) { e.preventDefault(); dom.emptyState.classList.add('dragover'); });
-      dom.emptyState.addEventListener('dragleave', function () { dom.emptyState.classList.remove('dragover'); });
+      dom.emptyState.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dom.emptyState.classList.add('dragover');
+      });
+      dom.emptyState.addEventListener('dragleave', function () {
+        dom.emptyState.classList.remove('dragover');
+      });
       dom.emptyState.addEventListener('drop', function (e) {
         e.preventDefault();
         dom.emptyState.classList.remove('dragover');
         if (e.dataTransfer && e.dataTransfer.files) addPdfFiles(e.dataTransfer.files);
       });
 
-      dom.selectAllBtn.addEventListener('click', function () { state.pages.forEach(function (p) { p.selected = true; }); renderPages(); });
-      dom.selectNoneBtn.addEventListener('click', function () { state.pages.forEach(function (p) { p.selected = false; }); renderPages(); });
-      dom.invertSelectBtn.addEventListener('click', function () { state.pages.forEach(function (p) { p.selected = !p.selected; }); renderPages(); });
+      dom.selectAllBtn.addEventListener('click', function () {
+        state.pages.forEach(function (p) { p.selected = true; });
+        renderPages();
+      });
+      dom.selectNoneBtn.addEventListener('click', function () {
+        state.pages.forEach(function (p) { p.selected = false; });
+        renderPages();
+      });
+      dom.invertSelectBtn.addEventListener('click', function () {
+        state.pages.forEach(function (p) { p.selected = !p.selected; });
+        renderPages();
+      });
       dom.rotateAllBtn.addEventListener('click', function () {
         let count = 0;
-        state.pages.forEach(function (p) { if (p.selected) { p.extraRot = (p.extraRot + 90) % 360; count++; } });
+        state.pages.forEach(function (p) {
+          if (p.selected) {
+            p.extraRot = (p.extraRot + 90) % 360;
+            count++;
+          }
+        });
         if (count > 0) renderPages();
       });
-      dom.clearAllBtn.addEventListener('click', function () { cleanupAll(); renderPages(); showToast('已清空所有頁面'); });
+      dom.clearAllBtn.addEventListener('click', function () {
+        cleanupAll();
+        renderPages();
+        showToast('已清空所有頁面');
+      });
       dom.applyRangeBtn.addEventListener('click', applyRangeSelection);
-      dom.rangeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') applyRangeSelection(); });
+      dom.rangeInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') applyRangeSelection();
+      });
       dom.exportPdfBtn.addEventListener('click', handleExportPdf);
       dom.exportImgsBtn.addEventListener('click', handleExportImages);
+
+      dom.modalCloseBtn.addEventListener('click', closePreviewModal);
+      dom.previewModal.addEventListener('click', function (e) {
+        if (e.target === dom.previewModal) closePreviewModal();
+      });
+      dom.modalPrevBtn.addEventListener('click', function () {
+        if (state.modalIndex > 0) {
+          state.modalIndex--;
+          state.modalZoom = 1;
+          renderModalPage();
+        }
+      });
+      dom.modalNextBtn.addEventListener('click', function () {
+        if (state.modalIndex < state.pages.length - 1) {
+          state.modalIndex++;
+          state.modalZoom = 1;
+          renderModalPage();
+        }
+      });
+      dom.modalSelectBtn.addEventListener('click', function () {
+        const p = state.pages[state.modalIndex];
+        if (!p) return;
+        p.selected = !p.selected;
+        updateModalMeta();
+        renderPages();
+      });
+      dom.modalRotateBtn.addEventListener('click', function () {
+        const p = state.pages[state.modalIndex];
+        if (!p) return;
+        p.extraRot = (p.extraRot + 90) % 360;
+        renderPages();
+        renderModalPage();
+      });
+      for (let i = 0; i < dom.modalZoomBtns.length; i++) {
+        dom.modalZoomBtns[i].addEventListener('click', function () {
+          state.modalZoom = Number(this.getAttribute('data-zoom')) || 1;
+          applyModalCanvasZoom();
+        });
+      }
+      window.addEventListener('resize', function () {
+        if (state.modalIndex >= 0) applyModalCanvasZoom();
+      });
+      window.addEventListener('keydown', function (e) {
+        if (state.modalIndex < 0) return;
+        if (e.key === 'Escape') closePreviewModal();
+        else if (e.key === 'ArrowLeft' && state.modalIndex > 0) {
+          state.modalIndex--;
+          state.modalZoom = 1;
+          renderModalPage();
+        } else if (e.key === 'ArrowRight' && state.modalIndex < state.pages.length - 1) {
+          state.modalIndex++;
+          state.modalZoom = 1;
+          renderModalPage();
+        }
+      });
+
       window.addEventListener('pagehide', cleanupAll);
 
       initTheme();

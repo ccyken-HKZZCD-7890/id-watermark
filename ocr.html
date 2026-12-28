@@ -4,11 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#d97706" id="metaThemeColor">
-  <title>網頁版中英日文字辨識 OCR</title>
+  <title>中英日文字辨識 OCR</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
+      --header-h: 54px;
       --bg: #f4f4f5;
       --surface: #ffffff;
       --surface-soft: #fafafa;
@@ -19,19 +20,19 @@
       --text-muted: #52525b;
       --text-subtle: #71717a;
       --accent: #d97706;
-      --accent-hover: #b45309;
       --accent-soft: #fffbeb;
       --accent-border: #fde68a;
       --accent-text: #b45309;
-      --primary: #18181b;
-      --primary-text: #ffffff;
-      --emerald-soft: #ecfdf5;
-      --emerald-text: #047857;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-text: #047857;
       --danger-soft: #fef2f2;
       --danger-border: #fecaca;
       --danger-text: #b91c1c;
+      --primary: #18181b;
+      --primary-text: #ffffff;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-      --header-bg: rgba(255, 255, 255, 0.9);
+      --header-bg: rgba(255, 255, 255, 0.92);
       color-scheme: light;
     }
 
@@ -46,31 +47,35 @@
       --text-muted: #d4d4d8;
       --text-subtle: #a1a1aa;
       --accent: #f59e0b;
-      --accent-hover: #d97706;
       --accent-soft: rgba(245, 158, 11, 0.14);
       --accent-border: rgba(245, 158, 11, 0.34);
       --accent-text: #fcd34d;
-      --primary: #f4f4f5;
-      --primary-text: #09090b;
-      --emerald-soft: rgba(16, 185, 129, 0.14);
-      --emerald-text: #6ee7b7;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --ok-border: rgba(16, 185, 129, 0.34);
+      --ok-text: #6ee7b7;
       --danger-soft: rgba(239, 68, 68, 0.14);
       --danger-border: rgba(239, 68, 68, 0.34);
       --danger-text: #fca5a5;
+      --primary: #f4f4f5;
+      --primary-text: #09090b;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --header-bg: rgba(24, 24, 27, 0.9);
+      --header-bg: rgba(24, 24, 27, 0.92);
       color-scheme: dark;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; min-height: 100%;
-      background: var(--bg); color: var(--text);
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-      font-size: 14px; line-height: 1.45;
+      font-size: 14px;
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
-    button, input, select, textarea, label, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button, input, textarea, label, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
     button { cursor: pointer; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     svg { display: block; flex-shrink: 0; }
@@ -79,57 +84,259 @@
     .tabular { font-variant-numeric: tabular-nums; }
 
     .header {
-      position: sticky; top: 0; z-index: 30;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: var(--header-h);
       background: var(--header-bg);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
-    .header-inner { max-width: 1040px; margin: 0 auto; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-inner {
+      max-width: 1040px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
     .title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .container { max-width: 1040px; margin: 0 auto; padding: 12px 12px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 10px 12px max(28px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
     .layout { display: flex; flex-direction: column; gap: 12px; }
-    @media (min-width: 860px) { .layout { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 16px; } }
+    .left-col { display: contents; }
+    .order-preview { order: 1; }
+    .order-controls { order: 2; }
+    .order-result { order: 3; }
 
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px; }
-    .lib-error { padding: 11px 14px; border-radius: 12px; background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger-text); font-size: 12.5px; font-weight: 600; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
-    .btn { min-height: 42px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    .preview-card { padding: 0; gap: 0; overflow: hidden; }
+    .preview-card.is-pinned {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 25;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+    }
+    .preview-head {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--surface);
+    }
+    .preview-head-title {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-btn {
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .mini-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .preview-viewport {
+      position: relative;
+      width: 100%;
+      height: 22vh;
+      height: 22dvh;
+      min-height: 132px;
+      max-height: 210px;
+      background: var(--surface-soft);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: height 0.18s ease, max-height 0.18s ease;
+    }
+    .preview-viewport.is-empty {
+      height: 108px;
+      min-height: 108px;
+      padding: 12px;
+      text-align: center;
+    }
+    .preview-viewport.is-tall {
+      height: 44vh;
+      height: 44dvh;
+      min-height: 220px;
+      max-height: 420px;
+    }
+    .preview-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      max-width: none;
+      max-height: none;
+      transform-origin: 0 0;
+      will-change: transform;
+      pointer-events: none;
+      display: block;
+    }
+    .preview-zoom-bar {
+      padding: 5px 8px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .zoom-btn {
+      min-width: 34px;
+      min-height: 28px;
+      padding: 0 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .zoom-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .lib-error {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .btn {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn:active { opacity: 0.85; }
     .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
     .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
     .btn-sm { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
 
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { min-height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-muted); font-size: 12px; font-weight: 600; }
+    .chip {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
     .chip.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 
-    .preview-stage {
-      min-height: 180px;
-      border-radius: 12px;
-      border: 2px dashed var(--border-strong);
-      background: var(--surface-soft);
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden; padding: 8px; text-align: center;
-    }
-    .preview-stage canvas { max-width: 100%; max-height: 46vh; border-radius: 6px; display: block; }
-
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .label { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; display: block; }
     .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
 
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok-text); }
+
+    .badge-note {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .progress-wrap { display: flex; flex-direction: column; gap: 5px; }
     .progress-track { width: 100%; height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
     .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.15s; }
 
     .textarea {
       width: 100%;
-      min-height: 290px;
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      background: var(--surface-soft);
-      color: var(--text);
+      min-height: 240px;
       padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
       font-size: 14px;
       line-height: 1.6;
       resize: vertical;
@@ -137,15 +344,75 @@
     }
     .textarea:focus { border-color: var(--accent); }
 
-    .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted); }
-    .badge-note { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); font-size: 11.5px; padding: 8px 10px; border-radius: 10px; line-height: 1.45; }
+    .img-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(9, 9, 11, 0.9);
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+      gap: 10px;
+    }
+    .img-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .img-modal-stage {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+    }
+    .img-modal-canvas {
+      display: block;
+      margin: auto;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-radius: 4px;
+    }
+    .img-modal-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 860px) {
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+      .left-col { display: flex; flex-direction: column; gap: 12px; position: sticky; top: calc(var(--header-h) + 12px); }
+      .order-preview, .order-controls, .order-result { order: 0; }
+      .preview-card.is-pinned { position: static; box-shadow: var(--shadow-sm); }
+      .preview-viewport { height: 40vh; max-height: 380px; }
+      .textarea { min-height: 440px; }
+      .mobile-only { display: none !important; }
+    }
 
     .footer { text-align: center; font-size: 11px; color: var(--text-subtle); padding: 4px 8px; line-height: 1.5; }
+
     .toast {
-      position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
-      transform: translate(-50%, 16px); z-index: 70; max-width: calc(100% - 24px);
-      padding: 10px 16px; border-radius: 12px; background: #18181b; color: #fff;
-      font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      z-index: 70;
+      max-width: calc(100% - 24px);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
     }
     html.dark .toast { background: #f4f4f5; color: #09090b; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -155,7 +422,7 @@
 </head>
 <body>
 
-  <header class="header">
+  <header id="appHeader" class="header">
     <div class="header-inner">
       <div class="header-left">
         <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁" title="返回工具箱首頁">
@@ -165,7 +432,7 @@
         </a>
         <div style="min-width:0;">
           <h1 class="title">中英日文字辨識 OCR</h1>
-          <p class="subtitle">#43 · Tesseract.js WASM · 本機離線辨識零上傳</p>
+          <p class="subtitle">#43 · Tesseract.js v5 · 置頂原圖對字（零上傳）</p>
         </div>
       </div>
       <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色或淺色模式">
@@ -182,86 +449,109 @@
 
   <main class="container">
     <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf" class="sr-only">
-    <div id="libErrorBanner" class="lib-error hidden">未能載入 Tesseract.js，請確認上網連線後重新整理。</div>
+    <div id="libErrorBanner" class="lib-error hidden">
+      未能載入 Tesseract.js OCR 引擎，請確認已連接上網並重新整理頁面。
+    </div>
 
     <div class="layout">
-      <!-- 左：輸入圖片 / PDF 與設定 -->
-      <section class="card">
-        <div class="row">
-          <label for="fileInput" class="btn btn-accent" style="cursor:pointer;flex:1;">揀選相片 / 截圖 / PDF</label>
-          <button id="rotateBtn" type="button" class="btn btn-sm" disabled>↻ 轉 90°</button>
-        </div>
-
-        <div id="previewStage" class="preview-stage">
-          <span id="emptyHint" style="font-size:12.5px;color:var(--text-subtle);">
-            支援上傳圖片、掃描 PDF，亦可以直接貼上剪貼簿截圖（Ctrl+V / 貼上）
-          </span>
-          <canvas id="previewCanvas" class="hidden"></canvas>
-        </div>
-
-        <!-- PDF 換頁控制 -->
-        <div id="pdfNavRow" class="row hidden">
-          <div class="chip-row" style="align-items:center;">
-            <button id="pdfPrevBtn" type="button" class="btn btn-sm">上一頁</button>
-            <span id="pdfPageBadge" class="badge tabular">1 / 1</span>
-            <button id="pdfNextBtn" type="button" class="btn btn-sm">下一頁</button>
+      <div class="left-col">
+        <!-- 置頂緊湊預覽卡（預設固定於頂部，支援 1×~4× 拖曳對字及全螢幕放大） -->
+        <section id="previewCard" class="card preview-card order-preview">
+          <div class="preview-head">
+            <span id="previewTitle" class="preview-head-title">原圖預覽</span>
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+              <button id="pinBtn" type="button" class="mini-btn active mobile-only hidden" aria-pressed="true">置頂</button>
+              <button id="tallBtn" type="button" class="mini-btn mobile-only hidden" aria-pressed="false">加高</button>
+              <button id="fullscreenBtn" type="button" class="mini-btn hidden">全螢幕</button>
+            </div>
           </div>
-          <label class="toggle">
-            <input id="pdfAllToggle" type="checkbox">
-            <span>辨識全部頁</span>
-          </label>
-        </div>
 
-        <div>
-          <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">辨識語言（第一次會快取語言包）</div>
-          <div id="langChips" class="chip-row">
-            <button type="button" class="chip active" data-lang="chi_tra+eng">繁中 + 英</button>
-            <button type="button" class="chip" data-lang="chi_tra">純繁中</button>
-            <button type="button" class="chip" data-lang="eng">純英文</button>
-            <button type="button" class="chip" data-lang="jpn+eng">日文 + 英</button>
-            <button type="button" class="chip" data-lang="chi_sim+eng">簡中 + 英</button>
+          <div id="previewViewport" class="preview-viewport is-empty">
+            <span id="emptyHint" style="font-size:12.5px;color:var(--text-subtle);">
+              支援上傳圖片、掃描 PDF，亦可以直接貼上剪貼簿截圖（Ctrl+V / 貼上）
+            </span>
+            <canvas id="previewCanvas" class="preview-canvas hidden"></canvas>
           </div>
-        </div>
 
-        <label class="toggle">
-          <input id="enhanceToggle" type="checkbox">
-          <span>黑白高對比增強（黃光／影歪收據推薦）</span>
-        </label>
+          <div id="previewZoomBar" class="preview-zoom-bar hidden">
+            <div style="display:flex;align-items:center;gap:4px;" role="group" aria-label="預覽放大倍率">
+              <button type="button" class="zoom-btn tabular active" data-zoom="1">1×</button>
+              <button type="button" class="zoom-btn tabular" data-zoom="2">2×</button>
+              <button type="button" class="zoom-btn tabular" data-zoom="3">3×</button>
+              <button type="button" class="zoom-btn tabular" data-zoom="4">4×</button>
+              <button id="resetPanBtn" type="button" class="mini-btn">置中</button>
+            </div>
+            <span id="panHint" style="font-size:10.5px;color:var(--text-subtle);">放大後可拖曳對字</span>
+          </div>
 
-        <div class="row">
-          <button id="runOcrBtn" type="button" class="btn btn-primary" style="flex:1;" disabled>開始辨識文字</button>
-          <button id="freeWorkerBtn" type="button" class="btn btn-sm" title="釋放背景 OCR 引擎記憶體">釋放引擎</button>
-        </div>
+          <div id="pdfNavRow" class="preview-zoom-bar hidden">
+            <div class="chip-row" style="align-items:center;gap:4px;">
+              <button id="pdfPrevBtn" type="button" class="mini-btn">上一頁</button>
+              <span id="pdfPageBadge" class="badge tabular">1 / 1</span>
+              <button id="pdfNextBtn" type="button" class="mini-btn">下一頁</button>
+            </div>
+            <label class="toggle" style="font-size:11.5px;">
+              <input id="pdfAllToggle" type="checkbox">
+              <span>辨識全部頁</span>
+            </label>
+          </div>
+        </section>
 
-        <div id="progressWrap" class="hidden" style="display:flex;flex-direction:column;gap:5px;">
+        <!-- 上傳、語言及開始辨識控制卡 -->
+        <section id="controlsCard" class="card order-controls">
           <div class="row">
-            <span id="progressStatus" style="font-size:12px;font-weight:600;color:var(--accent-text);">準備中…</span>
-            <span id="progressPct" class="badge tabular">0%</span>
+            <label for="fileInput" class="btn btn-accent" style="cursor:pointer;flex:1;">揀選相片 / 截圖 / PDF</label>
+            <button id="rotateBtn" type="button" class="btn btn-sm" disabled>↻ 轉 90°</button>
           </div>
-          <div class="progress-track">
-            <div id="progressBar" class="progress-fill"></div>
+
+          <div>
+            <span class="label">辨識語言</span>
+            <div id="langChips" class="chip-row">
+              <button type="button" class="chip active" data-lang="chi_tra+eng">繁中 + 英</button>
+              <button type="button" class="chip" data-lang="chi_tra">純繁中</button>
+              <button type="button" class="chip" data-lang="chi_sim+eng">簡中 + 英</button>
+              <button type="button" class="chip" data-lang="eng">純英文</button>
+              <button type="button" class="chip" data-lang="jpn+eng">日文 + 英</button>
+            </div>
           </div>
-        </div>
 
-        <div class="badge-note">
-          <strong>提示：</strong>中文／日文模型首次使用需下載約 2–15MB（瀏覽器會自動快取），圖片同 PDF <strong>絕不會上傳</strong>去任何伺服器。
-        </div>
-      </section>
+          <label class="toggle">
+            <input id="enhanceToggle" type="checkbox" checked>
+            <span>黑白對比增強（收據／陰影紙本更準）</span>
+          </label>
 
-      <!-- 右：辨識文字結果與清理 -->
-      <section class="card">
+          <button id="runOcrBtn" type="button" class="btn btn-primary" disabled>開始辨識文字</button>
+
+          <div id="progressWrap" class="progress-wrap hidden">
+            <div class="row">
+              <span id="progressText" style="font-size:12px;font-weight:600;">準備中…</span>
+              <span id="progressPct" class="badge tabular">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="badge-note">
+            <strong>提示：</strong>中文／日文模型首次使用需下載約 2–15MB（瀏覽器會自動快取），圖片同 PDF <strong>絕不會上傳</strong>去任何伺服器。
+          </div>
+        </section>
+      </div>
+
+      <!-- 辨識文字結果與清理 -->
+      <section id="resultCard" class="card order-result">
         <div class="row">
-          <strong style="font-size:14px;">辨識結果</strong>
-          <span id="charCountBadge" class="badge tabular">0 字</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong style="font-size:14px;">辨識結果</strong>
+            <span id="charCountLabel" class="badge tabular">0 字</span>
+          </div>
+          <div class="chip-row">
+            <button id="cleanSpacesBtn" type="button" class="btn btn-sm">清除中文多餘空格</button>
+            <button id="clearTextBtn" type="button" class="btn btn-sm">清空</button>
+          </div>
         </div>
 
-        <textarea id="resultText" class="textarea" placeholder="完成辨識後，抽出嘅文字會顯示喺呢度，可直接修改、複製或匯出 TXT…"></textarea>
-
-        <div class="chip-row">
-          <button id="cleanCjkSpaceBtn" type="button" class="btn btn-sm">清除中文多餘空格</button>
-          <button id="mergeLinesBtn" type="button" class="btn btn-sm">合併單行換行</button>
-          <button id="clearTextBtn" type="button" class="btn btn-sm">清空</button>
-        </div>
+        <textarea id="resultTextarea" class="textarea" placeholder="辨識出來嘅文字會出現喺呢度，方便直接對住頂部原圖校對同修改…"></textarea>
 
         <div class="row">
           <button id="copyBtn" type="button" class="btn btn-accent" style="flex:1;">複製全部文字</button>
@@ -275,6 +565,23 @@
     </footer>
   </main>
 
+  <!-- 全螢幕放大對字彈窗 -->
+  <div id="imgModal" class="img-modal hidden" role="dialog" aria-modal="true" aria-label="OCR 原圖全螢幕放大">
+    <div class="img-modal-head">
+      <strong style="font-size:13.5px;">全螢幕放大對字</strong>
+      <button id="modalCloseBtn" type="button" class="btn btn-sm" style="background:#27272a;border-color:#3f3f46;color:#fff;">關閉 ×</button>
+    </div>
+    <div id="modalStage" class="img-modal-stage">
+      <canvas id="modalCanvas" class="img-modal-canvas"></canvas>
+    </div>
+    <div class="img-modal-foot">
+      <button type="button" class="btn btn-sm modal-zoom-btn" data-zoom="1" style="background:#27272a;border-color:#3f3f46;color:#fff;">1×</button>
+      <button type="button" class="btn btn-sm modal-zoom-btn" data-zoom="2" style="background:#27272a;border-color:#3f3f46;color:#fff;">2×</button>
+      <button type="button" class="btn btn-sm modal-zoom-btn" data-zoom="3" style="background:#27272a;border-color:#3f3f46;color:#fff;">3×</button>
+      <button type="button" class="btn btn-sm modal-zoom-btn" data-zoom="4" style="background:#27272a;border-color:#3f3f46;color:#fff;">4×</button>
+    </div>
+  </div>
+
   <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
 
   <script>
@@ -282,11 +589,15 @@
       'use strict';
 
       const THEME_KEY = 'my_tools_hub_theme_v1';
-      const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const PDFJS_CMAP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/';
+      const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+      }
 
       const state = {
-        mode: 'none',       // 'image' | 'pdf'
+        mode: 'none',       // 'none' | 'image' | 'pdf'
         img: null,
         imgUrl: null,
         pdfDoc: null,
@@ -296,17 +607,36 @@
         worker: null,
         workerLang: '',
         busy: false,
+        pinned: true,
+        tall: false,
+        zoom: 1,
+        fx: 0.5,
+        fy: 0.5,
+        modalZoom: 1,
         themeOverride: null
       };
       let toastTimer = null;
+      let activeDrag = null;
+      let previewResizeObserver = null;
 
       const dom = {
+        appHeader: document.getElementById('appHeader'),
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         iconMoon: document.getElementById('iconMoon'),
         iconSun: document.getElementById('iconSun'),
         metaThemeColor: document.getElementById('metaThemeColor'),
         fileInput: document.getElementById('fileInput'),
         libErrorBanner: document.getElementById('libErrorBanner'),
+        previewCard: document.getElementById('previewCard'),
+        previewTitle: document.getElementById('previewTitle'),
+        pinBtn: document.getElementById('pinBtn'),
+        tallBtn: document.getElementById('tallBtn'),
+        fullscreenBtn: document.getElementById('fullscreenBtn'),
+        previewViewport: document.getElementById('previewViewport'),
+        previewZoomBar: document.getElementById('previewZoomBar'),
+        zoomBtns: Array.from(document.querySelectorAll('.zoom-btn')),
+        resetPanBtn: document.getElementById('resetPanBtn'),
+        panHint: document.getElementById('panHint'),
         rotateBtn: document.getElementById('rotateBtn'),
         emptyHint: document.getElementById('emptyHint'),
         previewCanvas: document.getElementById('previewCanvas'),
@@ -315,21 +645,25 @@
         pdfNextBtn: document.getElementById('pdfNextBtn'),
         pdfPageBadge: document.getElementById('pdfPageBadge'),
         pdfAllToggle: document.getElementById('pdfAllToggle'),
+        resultCard: document.getElementById('resultCard'),
         langChips: Array.from(document.querySelectorAll('#langChips .chip')),
         enhanceToggle: document.getElementById('enhanceToggle'),
         runOcrBtn: document.getElementById('runOcrBtn'),
-        freeWorkerBtn: document.getElementById('freeWorkerBtn'),
         progressWrap: document.getElementById('progressWrap'),
-        progressStatus: document.getElementById('progressStatus'),
+        progressText: document.getElementById('progressText'),
         progressPct: document.getElementById('progressPct'),
         progressBar: document.getElementById('progressBar'),
-        charCountBadge: document.getElementById('charCountBadge'),
-        resultText: document.getElementById('resultText'),
-        cleanCjkSpaceBtn: document.getElementById('cleanCjkSpaceBtn'),
-        mergeLinesBtn: document.getElementById('mergeLinesBtn'),
+        charCountLabel: document.getElementById('charCountLabel'),
+        cleanSpacesBtn: document.getElementById('cleanSpacesBtn'),
         clearTextBtn: document.getElementById('clearTextBtn'),
+        resultTextarea: document.getElementById('resultTextarea'),
         copyBtn: document.getElementById('copyBtn'),
         downloadTxtBtn: document.getElementById('downloadTxtBtn'),
+        imgModal: document.getElementById('imgModal'),
+        modalCloseBtn: document.getElementById('modalCloseBtn'),
+        modalStage: document.getElementById('modalStage'),
+        modalCanvas: document.getElementById('modalCanvas'),
+        modalZoomBtns: Array.from(document.querySelectorAll('.modal-zoom-btn')),
         toastBanner: document.getElementById('toastBanner')
       };
 
@@ -337,15 +671,24 @@
         dom.toastBanner.textContent = msg;
         dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, type === 'error' ? 3800 : 2100);
+        toastTimer = setTimeout(function () {
+          dom.toastBanner.classList.remove('show');
+        }, type === 'error' ? 3800 : 2100);
       }
 
       function releaseCanvas(c) {
-        if (c) { c.width = 0; c.height = 0; }
+        if (c) {
+          c.width = 0;
+          c.height = 0;
+        }
       }
 
-      function updateCharCount() {
-        dom.charCountBadge.textContent = dom.resultText.value.length + ' 字';
+      function setProgress(text, pct) {
+        dom.progressWrap.classList.remove('hidden');
+        dom.progressText.textContent = text;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        dom.progressPct.textContent = clamped + '%';
+        dom.progressBar.style.width = clamped + '%';
       }
 
       function copyTextSafe(text) {
@@ -355,200 +698,389 @@
         ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.left = '-9999px';
+        ta.style.top = '0';
         document.body.appendChild(ta);
         ta.select();
         ta.setSelectionRange(0, text.length);
         let ok = false;
-        try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+        try { ok = document.execCommand('copy'); } catch (_) {}
         document.body.removeChild(ta);
         return ok;
       }
 
+      function updateCharCount() {
+        dom.charCountLabel.textContent = dom.resultTextarea.value.length + ' 字';
+      }
+
       function enhanceCanvas(canvas) {
         const ctx = canvas.getContext('2d');
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const w = canvas.width;
+        const h = canvas.height;
+        if (!w || !h) return;
+        const imgData = ctx.getImageData(0, 0, w, h);
         const d = imgData.data;
-        let minL = 255, maxL = 0;
-        for (let i = 0; i < d.length; i += 16) {
-          const lum = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-          if (lum < minL) minL = lum;
-          if (lum > maxL) maxL = lum;
-        }
-        const span = Math.max(40, maxL - minL);
         for (let i = 0; i < d.length; i += 4) {
-          let lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] - minL) * (255 / span);
-          lum = lum > 165 ? 255 : (lum < 95 ? 0 : Math.round((lum - 95) * (255 / 70)));
-          d[i] = lum; d[i + 1] = lum; d[i + 2] = lum;
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          let v = (gray - 128) * 1.48 + 138;
+          if (v > 218) v = 255;
+          else if (v < 0) v = 0;
+          else if (v > 255) v = 255;
+          const out = Math.round(v);
+          d[i] = out;
+          d[i + 1] = out;
+          d[i + 2] = out;
         }
         ctx.putImageData(imgData, 0, 0);
       }
 
       async function renderSourceToCanvas(targetCanvas, pageNum, scaleOverride) {
-        const ctx = targetCanvas.getContext('2d', { alpha: false });
         if (state.mode === 'pdf' && state.pdfDoc) {
-          const page = await state.pdfDoc.getPage(pageNum || state.pdfPage);
-          const totalRot = ((page.rotate || 0) + state.rotation) % 360;
-          const vp = page.getViewport({ scale: scaleOverride || 2.0, rotation: totalRot });
-          targetCanvas.width = Math.max(1, Math.round(vp.width));
-          targetCanvas.height = Math.max(1, Math.round(vp.height));
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          page.cleanup();
+          const page = await state.pdfDoc.getPage(pageNum);
+          try {
+            const rot = ((page.rotate || 0) + state.rotation) % 360;
+            const scale = scaleOverride || 2.0;
+            const vp = page.getViewport({ scale: scale, rotation: rot });
+            targetCanvas.width = Math.max(1, Math.round(vp.width));
+            targetCanvas.height = Math.max(1, Math.round(vp.height));
+            const ctx = targetCanvas.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          } finally {
+            page.cleanup();
+          }
         } else if (state.mode === 'image' && state.img) {
           const rot = ((state.rotation % 360) + 360) % 360;
           const iw = state.img.naturalWidth;
           const ih = state.img.naturalHeight;
-          const maxEdge = scaleOverride ? 2400 : 1200;
+          const maxEdge = scaleOverride ? 2400 : 1600;
           const ratio = Math.min(1, maxEdge / Math.max(iw, ih));
-          const dw = Math.max(1, Math.round(iw * ratio));
-          const dh = Math.max(1, Math.round(ih * ratio));
-          targetCanvas.width = (rot === 90 || rot === 270) ? dh : dw;
-          targetCanvas.height = (rot === 90 || rot === 270) ? dw : dh;
+          const drawW = Math.max(1, Math.round(iw * ratio));
+          const drawH = Math.max(1, Math.round(ih * ratio));
+          const outW = (rot === 90 || rot === 270) ? drawH : drawW;
+          const outH = (rot === 90 || rot === 270) ? drawW : drawH;
+          targetCanvas.width = outW;
+          targetCanvas.height = outH;
+          const ctx = targetCanvas.getContext('2d', { alpha: false });
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+          ctx.fillRect(0, 0, outW, outH);
           ctx.save();
-          ctx.translate(targetCanvas.width / 2, targetCanvas.height / 2);
+          ctx.translate(outW / 2, outH / 2);
           ctx.rotate((rot * Math.PI) / 180);
-          ctx.drawImage(state.img, -dw / 2, -dh / 2, dw, dh);
+          ctx.drawImage(state.img, -drawW / 2, -drawH / 2, drawW, drawH);
           ctx.restore();
         }
         if (dom.enhanceToggle.checked) enhanceCanvas(targetCanvas);
       }
 
-      async function refreshPreview() {
+      function updatePreviewControlsUI() {
         const hasSrc = state.mode === 'image' || state.mode === 'pdf';
+        dom.previewCard.classList.toggle('is-pinned', hasSrc && state.pinned);
+        dom.previewViewport.classList.toggle('is-empty', !hasSrc);
+        dom.previewViewport.classList.toggle('is-tall', hasSrc && state.tall);
+
+        dom.pinBtn.classList.toggle('hidden', !hasSrc);
+        dom.pinBtn.classList.toggle('active', state.pinned);
+        dom.pinBtn.setAttribute('aria-pressed', state.pinned ? 'true' : 'false');
+
+        dom.tallBtn.classList.toggle('hidden', !hasSrc);
+        dom.tallBtn.classList.toggle('active', state.tall);
+        dom.tallBtn.textContent = state.tall ? '收矮' : '加高';
+        dom.tallBtn.setAttribute('aria-pressed', state.tall ? 'true' : 'false');
+
+        dom.fullscreenBtn.classList.toggle('hidden', !hasSrc);
+        dom.previewZoomBar.classList.toggle('hidden', !hasSrc);
+
+        for (let i = 0; i < dom.zoomBtns.length; i++) {
+          const btn = dom.zoomBtns[i];
+          btn.classList.toggle('active', Number(btn.getAttribute('data-zoom')) === state.zoom);
+        }
+        dom.previewViewport.style.touchAction = (hasSrc && state.zoom > 1) ? 'none' : 'pan-y';
+        dom.previewViewport.style.cursor = (hasSrc && state.zoom > 1) ? (activeDrag ? 'grabbing' : 'grab') : 'default';
+        dom.panHint.textContent = state.zoom > 1 ? ('已放大 ' + state.zoom + '× · 拖曳移動對字') : '放大後可拖曳對字';
+      }
+
+      function getViewportMetrics() {
+        const vpW = dom.previewViewport.clientWidth;
+        const vpH = dom.previewViewport.clientHeight;
+        const cw = dom.previewCanvas.width;
+        const ch = dom.previewCanvas.height;
+        if (vpW <= 0 || vpH <= 0 || cw <= 0 || ch <= 0) return null;
+        const fit = Math.min(vpW / cw, vpH / ch);
+        return { vpW: vpW, vpH: vpH, baseW: cw * fit, baseH: ch * fit };
+      }
+
+      function applyInlineTransform() {
+        if (state.mode === 'none') return;
+        const m = getViewportMetrics();
+        if (!m) return;
+        const dispW = m.baseW * state.zoom;
+        const dispH = m.baseH * state.zoom;
+
+        if (dispW <= m.vpW) {
+          state.fx = 0.5;
+        } else {
+          const halfW = (m.vpW / 2) / dispW;
+          state.fx = Math.max(halfW, Math.min(1 - halfW, state.fx));
+        }
+        if (dispH <= m.vpH) {
+          state.fy = 0.5;
+        } else {
+          const halfH = (m.vpH / 2) / dispH;
+          state.fy = Math.max(halfH, Math.min(1 - halfH, state.fy));
+        }
+
+        const tx = m.vpW / 2 - state.fx * dispW;
+        const ty = m.vpH / 2 - state.fy * dispH;
+        dom.previewCanvas.style.width = dispW + 'px';
+        dom.previewCanvas.style.height = dispH + 'px';
+        dom.previewCanvas.style.transform = 'translate3d(' + tx.toFixed(2) + 'px, ' + ty.toFixed(2) + 'px, 0)';
+      }
+
+      function applyModalZoom() {
+        const c = dom.modalCanvas;
+        if (!c.width || !c.height) return;
+        const stageW = Math.max(120, dom.modalStage.clientWidth - 16);
+        const stageH = Math.max(120, dom.modalStage.clientHeight - 16);
+        const fit = Math.min(stageW / c.width, stageH / c.height);
+        c.style.width = Math.max(1, Math.round(c.width * fit * state.modalZoom)) + 'px';
+        c.style.height = Math.max(1, Math.round(c.height * fit * state.modalZoom)) + 'px';
+        for (let i = 0; i < dom.modalZoomBtns.length; i++) {
+          const btn = dom.modalZoomBtns[i];
+          const active = Number(btn.getAttribute('data-zoom')) === state.modalZoom;
+          btn.style.background = active ? 'var(--accent)' : '#27272a';
+          btn.style.borderColor = active ? 'var(--accent)' : '#3f3f46';
+        }
+      }
+
+      async function openFullscreenPreview() {
+        if (state.mode === 'none') return;
+        state.modalZoom = 1;
+        dom.imgModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        try {
+          await renderSourceToCanvas(dom.modalCanvas, state.pdfPage, 2.2);
+          applyModalZoom();
+        } catch (_) {
+          showToast('無法放大預覽', 'error');
+        }
+      }
+
+      function closeFullscreenPreview() {
+        dom.imgModal.classList.add('hidden');
+        document.body.style.overflow = '';
+        releaseCanvas(dom.modalCanvas);
+      }
+
+      async function refreshPreview(resetView) {
+        const hasSrc = state.mode === 'image' || state.mode === 'pdf';
+        if (resetView) {
+          state.zoom = 1;
+          state.fx = 0.5;
+          state.fy = 0.5;
+        }
         dom.emptyHint.classList.toggle('hidden', hasSrc);
         dom.previewCanvas.classList.toggle('hidden', !hasSrc);
         dom.rotateBtn.disabled = !hasSrc;
         dom.runOcrBtn.disabled = !hasSrc || state.busy;
         dom.pdfNavRow.classList.toggle('hidden', state.mode !== 'pdf');
+        updatePreviewControlsUI();
 
-        if (!hasSrc) return;
+        if (!hasSrc) {
+          dom.previewTitle.textContent = '原圖預覽';
+          return;
+        }
         if (state.mode === 'pdf' && state.pdfDoc) {
+          dom.previewTitle.textContent = 'PDF 第 ' + state.pdfPage + ' / ' + state.pdfDoc.numPages + ' 頁';
           dom.pdfPageBadge.textContent = state.pdfPage + ' / ' + state.pdfDoc.numPages;
           dom.pdfPrevBtn.disabled = state.pdfPage <= 1;
           dom.pdfNextBtn.disabled = state.pdfPage >= state.pdfDoc.numPages;
+        } else {
+          dom.previewTitle.textContent = '原圖預覽';
         }
-        await renderSourceToCanvas(dom.previewCanvas, state.pdfPage, state.mode === 'pdf' ? 1.1 : 0);
+        await renderSourceToCanvas(dom.previewCanvas, state.pdfPage, state.mode === 'pdf' ? 1.5 : 0);
+        requestAnimationFrame(applyInlineTransform);
       }
 
       function clearSource() {
-        if (state.imgUrl) { URL.revokeObjectURL(state.imgUrl); state.imgUrl = null; }
+        if (state.imgUrl) {
+          URL.revokeObjectURL(state.imgUrl);
+          state.imgUrl = null;
+        }
         state.img = null;
         if (state.pdfDoc && typeof state.pdfDoc.destroy === 'function') {
           try { state.pdfDoc.destroy(); } catch (_) {}
         }
         state.pdfDoc = null;
-        state.rotation = 0;
         state.pdfPage = 1;
+        state.rotation = 0;
+        state.mode = 'none';
+        releaseCanvas(dom.previewCanvas);
       }
 
-      async function loadFile(file) {
+      async function terminateWorker() {
+        if (state.worker && typeof state.worker.terminate === 'function') {
+          try { await state.worker.terminate(); } catch (_) {}
+        }
+        state.worker = null;
+        state.workerLang = '';
+      }
+
+      function loadImageFromUrl(url) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          img.decoding = 'async';
+          img.onload = function () {
+            if (typeof img.decode === 'function') {
+              img.decode().then(function () { resolve(img); }).catch(function () {
+                if (img.naturalWidth > 0) resolve(img);
+                else reject(new Error('無法解碼圖片'));
+              });
+            } else {
+              resolve(img);
+            }
+          };
+          img.onerror = function () { reject(new Error('無法讀取呢張圖片格式')); };
+          img.src = url;
+        });
+      }
+
+      async function handleFile(file) {
         if (!file) return;
-        clearSource();
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
         try {
-          if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
-            if (!window.pdfjsLib) throw new Error('未能載入 PDF.js，請先連網');
+          clearSource();
+          if (isPdf) {
+            if (!window.pdfjsLib) throw new Error('未能載入 PDF.js，請確認網絡');
             window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
             const buf = await file.arrayBuffer();
-            state.pdfDoc = await window.pdfjsLib.getDocument({
+            const doc = await window.pdfjsLib.getDocument({
               data: new Uint8Array(buf),
               cMapUrl: PDFJS_CMAP_URL,
               cMapPacked: true
             }).promise;
+            state.pdfDoc = doc;
+            state.pdfPage = 1;
             state.mode = 'pdf';
-            showToast('已載入 PDF（共 ' + state.pdfDoc.numPages + ' 頁）', 'success');
+            showToast('已載入 PDF（' + doc.numPages + ' 頁），可按「開始辨識文字」', 'success');
           } else {
             const url = URL.createObjectURL(file);
-            const img = new Image();
-            await new Promise(function (resolve, reject) {
-              img.onload = resolve;
-              img.onerror = function () { reject(new Error('無法解碼此圖片格式')); };
-              img.src = url;
-            });
-            state.imgUrl = url;
-            state.img = img;
-            state.mode = 'image';
-            showToast('已載入圖片，可按「開始辨識文字」', 'success');
+            try {
+              const img = await loadImageFromUrl(url);
+              state.imgUrl = url;
+              state.img = img;
+              state.mode = 'image';
+              showToast('已載入圖片，可按「開始辨識文字」', 'success');
+            } catch (err) {
+              URL.revokeObjectURL(url);
+              throw err;
+            }
           }
-          await refreshPreview();
+          await refreshPreview(true);
         } catch (err) {
-          showToast(err && err.message ? err.message : '載入失敗', 'error');
+          clearSource();
+          await refreshPreview(true);
+          showToast(err && err.message ? err.message : '載入檔案失敗', 'error');
         }
       }
 
-      async function terminateWorker() {
-        if (state.worker) {
-          try { await state.worker.terminate(); } catch (_) {}
-          state.worker = null;
-          state.workerLang = '';
-        }
-      }
-
-      function updateProgress(status, ratio) {
-        dom.progressWrap.classList.remove('hidden');
-        dom.progressStatus.textContent = status;
-        const pct = Math.max(0, Math.min(100, Math.round((ratio || 0) * 100)));
-        dom.progressPct.textContent = pct + '%';
-        dom.progressBar.style.width = pct + '%';
+      function mapTesseractStatus(status) {
+        if (!status) return '處理中…';
+        if (status.indexOf('loading tesseract core') !== -1) return '載入 OCR 核心…';
+        if (status.indexOf('initializing tesseract') !== -1) return '初始化 OCR 引擎…';
+        if (status.indexOf('loading language') !== -1) return '下載語言模型…';
+        if (status.indexOf('initializing api') !== -1) return '準備語言模型…';
+        if (status.indexOf('recognizing text') !== -1) return '正在辨識文字…';
+        return status;
       }
 
       async function runOcr() {
         if (!window.Tesseract) {
           dom.libErrorBanner.classList.remove('hidden');
-          showToast('未能載入 Tesseract.js', 'error');
+          showToast('未能載入 Tesseract.js，請確認上網後重新整理', 'error');
           return;
         }
+        if (state.mode === 'none' || state.busy) return;
+
         state.busy = true;
         dom.runOcrBtn.disabled = true;
-        const workCanvas = document.createElement('canvas');
+        const doAllPages = state.mode === 'pdf' && state.pdfDoc && dom.pdfAllToggle.checked;
+        const pages = doAllPages
+          ? Array.from({ length: state.pdfDoc.numPages }, function (_, i) { return i + 1; })
+          : [state.pdfPage];
+
         try {
           if (!state.worker || state.workerLang !== state.lang) {
+            setProgress('正在載入語言模型（首次需稍候）…', 8);
             await terminateWorker();
-            updateProgress('首次下載語言包／啟動引擎…', 0.05);
             state.worker = await window.Tesseract.createWorker(state.lang, 1, {
               logger: function (m) {
-                if (m && m.status) {
-                  const map = {
-                    'loading tesseract core': '載入核心引擎…',
-                    'initializing tesseract': '初始化引擎…',
-                    'loading language traineddata': '下載語言模型…',
-                    'initializing api': '準備辨識…',
-                    'recognizing text': '正在辨識文字…'
-                  };
-                  updateProgress(map[m.status] || m.status, m.progress || 0);
+                if (m && typeof m.progress === 'number') {
+                  setProgress(mapTesseractStatus(m.status), Math.round(m.progress * 100));
                 }
               }
             });
             state.workerLang = state.lang;
           }
 
-          if (state.mode === 'pdf' && state.pdfDoc && dom.pdfAllToggle.checked) {
-            const parts = [];
-            for (let p = 1; p <= state.pdfDoc.numPages; p++) {
-              updateProgress('渲染第 ' + p + ' / ' + state.pdfDoc.numPages + ' 頁…', 0);
-              await renderSourceToCanvas(workCanvas, p, 2.2);
-              const ret = await state.worker.recognize(workCanvas);
-              parts.push('--- 第 ' + p + ' 頁 ---\n' + (ret.data.text || '').trim());
+          const outputs = [];
+          for (let i = 0; i < pages.length; i++) {
+            const pNum = pages[i];
+            if (pages.length > 1) {
+              setProgress('辨識第 ' + pNum + ' / ' + pages.length + ' 頁…', (i / pages.length) * 100);
             }
-            dom.resultText.value = parts.join('\n\n');
-          } else {
-            await renderSourceToCanvas(workCanvas, state.pdfPage, 2.2);
-            const ret = await state.worker.recognize(workCanvas);
-            dom.resultText.value = (ret.data.text || '').trim();
+            const tmp = document.createElement('canvas');
+            try {
+              await renderSourceToCanvas(tmp, pNum, state.mode === 'pdf' ? 2.2 : 2400);
+              const res = await state.worker.recognize(tmp);
+              const txt = (res && res.data && res.data.text ? res.data.text : '').trim();
+              if (pages.length > 1) {
+                outputs.push('--- 第 ' + pNum + ' 頁 ---\n' + txt);
+              } else {
+                outputs.push(txt);
+              }
+            } finally {
+              releaseCanvas(tmp);
+            }
           }
 
+          dom.resultTextarea.value = outputs.join('\n\n');
           updateCharCount();
           showToast('文字辨識完成！', 'success');
+
+          if (window.innerWidth < 860) {
+            setTimeout(function () {
+              const headerH = dom.appHeader ? dom.appHeader.offsetHeight : 54;
+              const stickyH = state.pinned ? dom.previewCard.offsetHeight : 0;
+              const top = dom.resultCard.getBoundingClientRect().top + window.scrollY - headerH - stickyH - 8;
+              if (top > 0) window.scrollTo({ top: top, behavior: 'smooth' });
+            }, 80);
+          }
         } catch (err) {
-          showToast('辨識失敗：' + (err && err.message ? err.message : '未知錯誤'), 'error');
+          await terminateWorker();
+          showToast('辨識失敗：' + (err && err.message ? err.message : '請再試一次'), 'error');
         } finally {
-          releaseCanvas(workCanvas);
           state.busy = false;
-          dom.runOcrBtn.disabled = (state.mode === 'none');
-          setTimeout(function () { dom.progressWrap.classList.add('hidden'); }, 900);
+          dom.runOcrBtn.disabled = state.mode === 'none';
+          setTimeout(function () { dom.progressWrap.classList.add('hidden'); }, 600);
         }
+      }
+
+      function cleanCjkSpaces(input) {
+        const cjk = '[\\u4e00-\\u9fff\\u3000-\\u303f\\u3040-\\u30ff\\uff00-\\uffef]';
+        const re = new RegExp('(' + cjk + ')[ \\t]+(' + cjk + ')', 'g');
+        let out = input;
+        let prev = '';
+        while (out !== prev) {
+          prev = out;
+          out = out.replace(re, '$1$2');
+        }
+        return out
+          .split('\n')
+          .map(function (line) { return line.trimEnd(); })
+          .join('\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
       }
 
       function applyTheme(isDark) {
@@ -562,10 +1094,16 @@
         const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
         let saved = null;
         try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
-        if (saved === 'dark' || saved === 'light') { state.themeOverride = saved; applyTheme(saved === 'dark'); }
-        else applyTheme(media ? media.matches : false);
+        if (saved === 'dark' || saved === 'light') {
+          state.themeOverride = saved;
+          applyTheme(saved === 'dark');
+        } else {
+          applyTheme(media ? media.matches : false);
+        }
         if (media && media.addEventListener) {
-          media.addEventListener('change', function (e) { if (!state.themeOverride) applyTheme(e.matches); });
+          media.addEventListener('change', function (e) {
+            if (!state.themeOverride) applyTheme(e.matches);
+          });
         }
         dom.themeToggleBtn.addEventListener('click', function () {
           const next = !document.documentElement.classList.contains('dark');
@@ -576,65 +1114,157 @@
       }
 
       dom.fileInput.addEventListener('change', function () {
-        if (this.files && this.files[0]) loadFile(this.files[0]);
+        const f = this.files && this.files[0];
         this.value = '';
+        if (f) handleFile(f);
       });
+
       window.addEventListener('paste', function (e) {
         const items = e.clipboardData && e.clipboardData.items;
         if (!items) return;
         for (let i = 0; i < items.length; i++) {
           if (items[i].type && items[i].type.indexOf('image/') === 0) {
             const f = items[i].getAsFile();
-            if (f) { loadFile(f); break; }
+            if (f) {
+              handleFile(f);
+              break;
+            }
           }
         }
       });
 
-      dom.rotateBtn.addEventListener('click', function () {
-        state.rotation = (state.rotation + 90) % 360;
-        refreshPreview();
-      });
-      dom.enhanceToggle.addEventListener('change', refreshPreview);
-      dom.pdfPrevBtn.addEventListener('click', function () {
-        if (state.pdfDoc && state.pdfPage > 1) { state.pdfPage--; refreshPreview(); }
-      });
-      dom.pdfNextBtn.addEventListener('click', function () {
-        if (state.pdfDoc && state.pdfPage < state.pdfDoc.numPages) { state.pdfPage++; refreshPreview(); }
-      });
       for (let i = 0; i < dom.langChips.length; i++) {
         dom.langChips[i].addEventListener('click', function () {
           state.lang = this.getAttribute('data-lang');
-          for (let j = 0; j < dom.langChips.length; j++) dom.langChips[j].classList.toggle('active', dom.langChips[j] === this);
+          for (let j = 0; j < dom.langChips.length; j++) {
+            dom.langChips[j].classList.toggle('active', dom.langChips[j] === this);
+          }
         });
       }
-      dom.runOcrBtn.addEventListener('click', runOcr);
-      dom.freeWorkerBtn.addEventListener('click', async function () {
-        await terminateWorker();
-        showToast('已釋放 OCR 引擎記憶體');
+
+      dom.rotateBtn.addEventListener('click', function () {
+        state.rotation = (state.rotation + 90) % 360;
+        refreshPreview(true);
+      });
+      dom.enhanceToggle.addEventListener('change', function () { refreshPreview(false); });
+      dom.pdfPrevBtn.addEventListener('click', function () {
+        if (state.pdfDoc && state.pdfPage > 1) {
+          state.pdfPage--;
+          refreshPreview(true);
+        }
+      });
+      dom.pdfNextBtn.addEventListener('click', function () {
+        if (state.pdfDoc && state.pdfPage < state.pdfDoc.numPages) {
+          state.pdfPage++;
+          refreshPreview(true);
+        }
       });
 
-      dom.resultText.addEventListener('input', updateCharCount);
-      dom.cleanCjkSpaceBtn.addEventListener('click', function () {
-        let t = dom.resultText.value;
-        const re = /([\u4e00-\u9fff\u3040-\u30ff\u3400-\u4dbf\uff00-\uffef])[ \t]+([\u4e00-\u9fff\u3040-\u30ff\u3400-\u4dbf\uff00-\uffef])/g;
-        t = t.replace(re, '$1$2').replace(re, '$1$2');
-        dom.resultText.value = t;
-        updateCharCount();
-        showToast('已清除中文／標點多餘空格');
+      dom.pinBtn.addEventListener('click', function () {
+        state.pinned = !state.pinned;
+        updatePreviewControlsUI();
+        showToast(state.pinned ? '已固定原圖喺最頂' : '已取消固定原圖');
       });
-      dom.mergeLinesBtn.addEventListener('click', function () {
-        dom.resultText.value = dom.resultText.value.replace(/\r?\n{2,}/g, '<<PARA>>').replace(/\r?\n/g, ' ').replace(/<<PARA>>/g, '\n\n');
-        updateCharCount();
-        showToast('已合併單行換行');
+      dom.tallBtn.addEventListener('click', function () {
+        state.tall = !state.tall;
+        updatePreviewControlsUI();
+        setTimeout(applyInlineTransform, 200);
       });
-      dom.clearTextBtn.addEventListener('click', function () { dom.resultText.value = ''; updateCharCount(); });
+      dom.fullscreenBtn.addEventListener('click', openFullscreenPreview);
+      dom.resetPanBtn.addEventListener('click', function () {
+        state.fx = 0.5;
+        state.fy = 0.5;
+        applyInlineTransform();
+      });
+      for (let i = 0; i < dom.zoomBtns.length; i++) {
+        dom.zoomBtns[i].addEventListener('click', function () {
+          state.zoom = Number(this.getAttribute('data-zoom')) || 1;
+          updatePreviewControlsUI();
+          applyInlineTransform();
+        });
+      }
+
+      dom.previewViewport.addEventListener('pointerdown', function (e) {
+        if (state.mode === 'none' || state.zoom <= 1) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        activeDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        if (dom.previewViewport.setPointerCapture) {
+          try { dom.previewViewport.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        updatePreviewControlsUI();
+      });
+      dom.previewViewport.addEventListener('pointermove', function (e) {
+        if (!activeDrag || activeDrag.id !== e.pointerId) return;
+        e.preventDefault();
+        const dx = e.clientX - activeDrag.x;
+        const dy = e.clientY - activeDrag.y;
+        activeDrag.x = e.clientX;
+        activeDrag.y = e.clientY;
+        const m = getViewportMetrics();
+        if (m) {
+          state.fx -= dx / (m.baseW * state.zoom);
+          state.fy -= dy / (m.baseH * state.zoom);
+          applyInlineTransform();
+        }
+      });
+      function stopInlineDrag(e) {
+        if (!activeDrag || activeDrag.id !== e.pointerId) return;
+        if (dom.previewViewport.releasePointerCapture) {
+          try { dom.previewViewport.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        activeDrag = null;
+        updatePreviewControlsUI();
+      }
+      dom.previewViewport.addEventListener('pointerup', stopInlineDrag);
+      dom.previewViewport.addEventListener('pointercancel', stopInlineDrag);
+      dom.previewViewport.addEventListener('lostpointercapture', stopInlineDrag);
+
+      dom.modalCloseBtn.addEventListener('click', closeFullscreenPreview);
+      for (let i = 0; i < dom.modalZoomBtns.length; i++) {
+        dom.modalZoomBtns[i].addEventListener('click', function () {
+          state.modalZoom = Number(this.getAttribute('data-zoom')) || 1;
+          applyModalZoom();
+        });
+      }
+      window.addEventListener('resize', function () {
+        applyInlineTransform();
+        if (!dom.imgModal.classList.contains('hidden')) applyModalZoom();
+      });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !dom.imgModal.classList.contains('hidden')) closeFullscreenPreview();
+      });
+      if (typeof ResizeObserver === 'function') {
+        previewResizeObserver = new ResizeObserver(applyInlineTransform);
+        previewResizeObserver.observe(dom.previewViewport);
+      }
+
+      dom.runOcrBtn.addEventListener('click', runOcr);
+      dom.resultTextarea.addEventListener('input', updateCharCount);
+      dom.cleanSpacesBtn.addEventListener('click', function () {
+        if (!dom.resultTextarea.value) return;
+        dom.resultTextarea.value = cleanCjkSpaces(dom.resultTextarea.value);
+        updateCharCount();
+        showToast('已清除中文多餘空格！', 'success');
+      });
+      dom.clearTextBtn.addEventListener('click', function () {
+        dom.resultTextarea.value = '';
+        updateCharCount();
+      });
       dom.copyBtn.addEventListener('click', function () {
-        if (copyTextSafe(dom.resultText.value)) showToast('已複製全部文字！', 'success');
-        else showToast('未有文字可複製', 'error');
+        if (!dom.resultTextarea.value) {
+          showToast('未有文字可複製', 'error');
+          return;
+        }
+        if (copyTextSafe(dom.resultTextarea.value)) showToast('已複製全部文字！', 'success');
+        else showToast('複製失敗，請長按手動全選複製', 'error');
       });
       dom.downloadTxtBtn.addEventListener('click', function () {
-        if (!dom.resultText.value) return;
-        const blob = new Blob([dom.resultText.value], { type: 'text/plain;charset=utf-8' });
+        const text = dom.resultTextarea.value;
+        if (!text) {
+          showToast('未有文字可匯出', 'error');
+          return;
+        }
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -643,11 +1273,18 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        showToast('已下載 ocr_result.txt', 'success');
+        showToast('已下載 ocr_result.txt！', 'success');
       });
 
-      window.addEventListener('pagehide', function () { clearSource(); terminateWorker(); });
+      window.addEventListener('pagehide', function () {
+        closeFullscreenPreview();
+        clearSource();
+        terminateWorker();
+      });
+
       initTheme();
+      updatePreviewControlsUI();
+      updateCharCount();
       dom.libErrorBanner.classList.toggle('hidden', Boolean(window.Tesseract));
     })();
   </script>
