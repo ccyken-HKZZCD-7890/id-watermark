@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="掃 QR Code 或入房號配對，手機⇄電腦即時同步文字與連結，一鍵複製。">
+  <meta name="theme-color" content="#0d9488" id="metaThemeColor">
+  <title>臨時同步剪貼簿（#52）</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    /* =====================================================================
+       #52 手機 ⇄ 電腦臨時同步剪貼簿 — 樣式表
+       ===================================================================== */
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --surface-soft: #fafafa;
+      --surface-muted: #f4f4f5;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-muted: #52525b;
+      --text-subtle: #71717a;
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+      --accent-text: #0f766e;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-text: #047857;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --primary: #18181b;
+      --primary-text: #ffffff;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --header-bg: rgba(255, 255, 255, 0.9);
+      color-scheme: light;
+    }
+
+    html.dark {
+      --bg: #09090b;
+      --surface: #18181b;
+      --surface-soft: #131316;
+      --surface-muted: #27272a;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --text-muted: #d4d4d8;
+      --text-subtle: #a1a1aa;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --accent-border: rgba(20, 184, 166, 0.34);
+      --accent-text: #5eead4;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --ok-border: rgba(16, 185, 129, 0.34);
+      --ok-text: #6ee7b7;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.34);
+      --danger-text: #fca5a5;
+      --primary: #f4f4f5;
+      --primary-text: #09090b;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --header-bg: rgba(24, 24, 27, 0.9);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    svg { display: block; flex-shrink: 0; }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 12px 12px max(28px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lib-error {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok-text); }
+    .badge-accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+    .badge-err { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-text); }
+
+    .pair-grid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+    @media (min-width: 560px) {
+      .pair-grid {
+        flex-direction: row;
+        text-align: left;
+        justify-content: flex-start;
+        gap: 18px;
+      }
+    }
+
+    .qr-box {
+      padding: 8px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .qr-box canvas { display: block; width: 138px; height: 138px; image-rendering: pixelated; }
+
+    .room-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--accent-text);
+      line-height: 1.15;
+    }
+
+    .btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .btn-sm { min-height: 33px; padding: 0 10px; border-radius: 9px; font-size: 12px; }
+    .btn-xs { min-height: 29px; padding: 0 9px; border-radius: 8px; font-size: 11.5px; }
+
+    .input, .textarea {
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      background: var(--surface-soft);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus, .textarea:focus { border-color: var(--accent); }
+    .code-input {
+      width: 128px;
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .composer {
+      width: 100%;
+      min-height: 112px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .live-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--accent-border);
+      background: var(--accent-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .live-text {
+      font-size: 13.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .feed-list { display: flex; flex-direction: column; gap: 10px; }
+    .clip-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .clip-text {
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow-y: auto;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .clip-meta { font-size: 11px; color: var(--text-subtle); }
+    .clip-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(9, 9, 11, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+    .modal-qr-wrap {
+      margin: 0 auto;
+      padding: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .modal-qr-wrap canvas { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
+
+    .footer { text-align: center; font-size: 11px; color: var(--text-subtle); padding: 4px 8px; line-height: 1.55; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      z-index: 70;
+      max-width: calc(100% - 24px);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { background: #047857 !important; color: #fff !important; }
+    .toast.error { background: #dc2626 !important; color: #fff !important; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁" title="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">臨時同步剪貼簿</h1>
+          <p class="subtitle">#52 · 手機 ⇄ 電腦 WebRTC 點對點直傳・關頁即清</p>
+        </div>
+      </div>
+      <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色或淺色模式">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="libErrorBanner" class="lib-error hidden">未能載入 PeerJS 連線套件，請確認已上網並重新整理頁面。</div>
+
+    <!-- 配對卡 -->
+    <section class="card">
+      <div class="row">
+        <strong style="font-size:14px;">步驟 1：掃碼配對兩部裝置</strong>
+        <span id="statusBadge" class="badge">初始化連線…</span>
+      </div>
+
+      <div class="pair-grid">
+        <div class="qr-box">
+          <canvas id="qrCanvas" width="138" height="138"></canvas>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:11.5px;color:var(--text-subtle);">我嘅 6 位房號（另一部機掃 QR 或輸入房號即連）</div>
+          <div id="myCodeLabel" class="room-code">------</div>
+          <div class="group" style="justify-content:inherit;">
+            <button id="copyLinkBtn" type="button" class="btn btn-sm btn-accent">複製配對連結</button>
+            <button id="newRoomBtn" type="button" class="btn btn-sm">換房號</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span style="font-size:12px;font-weight:600;color:var(--text-muted);">或者加入對方房號：</span>
+        <input id="joinCodeInput" type="text" maxlength="6" class="input code-input" placeholder="AB12CD">
+        <button id="joinBtn" type="button" class="btn btn-primary btn-sm">連接</button>
+      </div>
+    </section>
+
+    <!-- 即時輸入與傳送卡 -->
+    <section class="card">
+      <div class="row">
+        <strong style="font-size:14px;">步驟 2：輸入或貼上剪貼簿文字</strong>
+        <span id="peerCountBadge" class="badge tabular">已連 0 部裝置</span>
+      </div>
+
+      <textarea id="composerInput" class="textarea composer" placeholder="打字或者貼上網址、密碼、地址、驗證碼…（支援 Ctrl/Cmd + Enter 立即傳送）"></textarea>
+
+      <div class="row">
+        <div class="group">
+          <button id="pasteBtn" type="button" class="btn btn-sm">貼上剪貼簿</button>
+          <button id="clearComposerBtn" type="button" class="btn btn-sm">清空</button>
+        </div>
+        <span id="charCountLabel" class="clip-meta tabular">0 字</span>
+      </div>
+
+      <div class="row">
+        <label class="toggle-label">
+          <input id="liveSyncToggle" type="checkbox">
+          <span>打字即時同步（喺對方畫面即時出現）</span>
+        </label>
+        <label class="toggle-label">
+          <input id="autoCopyToggle" type="checkbox">
+          <span>收到後嘗試自動複製</span>
+        </label>
+      </div>
+
+      <button id="sendBtn" type="button" class="btn btn-accent" disabled>立即傳送到已配對裝置</button>
+
+      <!-- 對方打字即時預覽 -->
+      <div id="liveBox" class="live-box hidden">
+        <div class="row">
+          <span class="badge badge-accent">對方即時輸入中</span>
+          <button id="copyLiveBtn" type="button" class="btn btn-xs btn-accent">複製呢段</button>
+        </div>
+        <div id="liveText" class="live-text"></div>
+      </div>
+    </section>
+
+    <!-- 同步紀錄卡 -->
+    <section id="feedCard" class="card hidden">
+      <div class="row">
+        <strong style="font-size:14px;">今次同步紀錄（<span id="feedCountLabel" class="tabular">0</span> 條）</strong>
+        <button id="clearFeedBtn" type="button" class="btn btn-sm">清空全部</button>
+      </div>
+      <div id="feedList" class="feed-list"></div>
+    </section>
+
+    <footer class="footer">
+      文字經 WebRTC 加密點對點直傳，<strong>絕不存入伺服器或 localStorage</strong>，關閉網頁即刻全部清空。<br>
+      如遇公司 Wi-Fi / 流動網絡阻擋 P2P，建議兩部裝置連上同一 Wi-Fi 再配對。
+    </footer>
+  </main>
+
+  <!-- 單段文字轉 QR Modal（方便離線給第 3 部機掃） -->
+  <div id="snippetQrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="文字 QR Code">
+    <div class="modal-card">
+      <div class="row">
+        <strong style="font-size:15px;">掃碼帶走呢段文字</strong>
+        <button id="closeQrModalBtn" type="button" class="btn btn-sm">關閉 ×</button>
+      </div>
+      <div class="modal-qr-wrap">
+        <canvas id="snippetQrCanvas" width="220" height="220"></canvas>
+      </div>
+      <div id="snippetQrNote" style="font-size:12px;color:var(--text-subtle);word-break:break-word;"></div>
+    </div>
+  </div>
+
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const PEER_PREFIX = 'hkt-clip-';
+      const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+      const state = {
+        peer: null,
+        myCode: '',
+        conns: {},
+        pendingJoinCode: '',
+        liveTimer: null,
+        itemCount: 0,
+        themeOverride: null
+      };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        iconMoon: document.getElementById('iconMoon'),
+        iconSun: document.getElementById('iconSun'),
+        metaThemeColor: document.getElementById('metaThemeColor'),
+        libErrorBanner: document.getElementById('libErrorBanner'),
+        statusBadge: document.getElementById('statusBadge'),
+        qrCanvas: document.getElementById('qrCanvas'),
+        myCodeLabel: document.getElementById('myCodeLabel'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'),
+        newRoomBtn: document.getElementById('newRoomBtn'),
+        joinCodeInput: document.getElementById('joinCodeInput'),
+        joinBtn: document.getElementById('joinBtn'),
+        peerCountBadge: document.getElementById('peerCountBadge'),
+        composerInput: document.getElementById('composerInput'),
+        pasteBtn: document.getElementById('pasteBtn'),
+        clearComposerBtn: document.getElementById('clearComposerBtn'),
+        charCountLabel: document.getElementById('charCountLabel'),
+        liveSyncToggle: document.getElementById('liveSyncToggle'),
+        autoCopyToggle: document.getElementById('autoCopyToggle'),
+        sendBtn: document.getElementById('sendBtn'),
+        liveBox: document.getElementById('liveBox'),
+        liveText: document.getElementById('liveText'),
+        copyLiveBtn: document.getElementById('copyLiveBtn'),
+        feedCard: document.getElementById('feedCard'),
+        feedCountLabel: document.getElementById('feedCountLabel'),
+        feedList: document.getElementById('feedList'),
+        clearFeedBtn: document.getElementById('clearFeedBtn'),
+        snippetQrModal: document.getElementById('snippetQrModal'),
+        closeQrModalBtn: document.getElementById('closeQrModalBtn'),
+        snippetQrCanvas: document.getElementById('snippetQrCanvas'),
+        snippetQrNote: document.getElementById('snippetQrNote'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      function showToast(msg, type) {
+        dom.toastBanner.textContent = msg;
+        dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          dom.toastBanner.classList.remove('show');
+        }, type === 'error' ? 3200 : 2000);
+      }
+
+      function genCode() {
+        const arr = new Uint8Array(6);
+        crypto.getRandomValues(arr);
+        let s = '';
+        for (let i = 0; i < 6; i++) s += CODE_CHARS.charAt(arr[i] % CODE_CHARS.length);
+        return s;
+      }
+
+      function nowTimeLabel() {
+        const d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(function (n) { return String(n).padStart(2, '0'); })
+          .join(':');
+      }
+
+      function copyTextSafe(text) {
+        if (!text) return false;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function getShareUrl() {
+        return location.origin + location.pathname + '?room=' + state.myCode;
+      }
+
+      function drawQrToCanvas(canvas, text) {
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (typeof window.qrcode !== 'function' || !text) return false;
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          const count = qr.getModuleCount();
+          const cell = Math.max(1, Math.floor(canvas.width / (count + 4)));
+          const offset = Math.floor((canvas.width - cell * count) / 2);
+          ctx.fillStyle = '#111827';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+            }
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function getActiveConns() {
+        return Object.keys(state.conns)
+          .map(function (k) { return state.conns[k]; })
+          .filter(function (c) { return c && c.open; });
+      }
+
+      function updatePeerCount() {
+        const count = getActiveConns().length;
+        dom.peerCountBadge.textContent = '已連 ' + count + ' 部裝置';
+        dom.peerCountBadge.className = 'badge tabular' + (count > 0 ? ' badge-ok' : '');
+        dom.sendBtn.disabled = count === 0;
+      }
+
+      function extractFirstUrl(text) {
+        const match = String(text || '').match(/https?:\/\/[^\s<>"{}|\\^`\[\]]+/i);
+        return match ? match[0] : '';
+      }
+
+      function openSnippetQr(text) {
+        if (!text) return;
+        const ok = drawQrToCanvas(dom.snippetQrCanvas, text);
+        dom.snippetQrNote.textContent = ok
+          ? (text.length > 100 ? text.slice(0, 100) + '…' : text)
+          : '呢段文字太長，超過單個 QR Code 容量上限，請改用配對傳送。';
+        dom.snippetQrModal.classList.remove('hidden');
+      }
+
+      function closeSnippetQr() {
+        dom.snippetQrModal.classList.add('hidden');
+        const ctx = dom.snippetQrCanvas.getContext('2d');
+        ctx.clearRect(0, 0, dom.snippetQrCanvas.width, dom.snippetQrCanvas.height);
+      }
+
+      function addClipItem(direction, text) {
+        if (!text) return;
+        state.itemCount++;
+        dom.feedCard.classList.remove('hidden');
+        dom.feedCountLabel.textContent = String(state.itemCount);
+
+        const item = document.createElement('div');
+        item.className = 'clip-item';
+
+        const head = document.createElement('div');
+        head.className = 'row';
+        const tag = document.createElement('span');
+        tag.className = 'badge ' + (direction === 'in' ? 'badge-ok' : 'badge-accent');
+        tag.textContent = direction === 'in' ? '收到剪貼' : '已送出';
+        const meta = document.createElement('span');
+        meta.className = 'clip-meta tabular';
+        meta.textContent = nowTimeLabel() + ' · ' + text.length + ' 字';
+        head.appendChild(tag);
+        head.appendChild(meta);
+
+        const body = document.createElement('div');
+        body.className = 'clip-text';
+        body.textContent = text;
+
+        const actions = document.createElement('div');
+        actions.className = 'clip-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-xs btn-accent';
+        copyBtn.textContent = '一鍵複製';
+        copyBtn.addEventListener('click', function () {
+          if (copyTextSafe(text)) showToast('已複製到剪貼簿！', 'success');
+          else showToast('複製失敗，請長按手動選取', 'error');
+        });
+        actions.appendChild(copyBtn);
+
+        const firstUrl = extractFirstUrl(text);
+        if (firstUrl) {
+          const link = document.createElement('a');
+          link.href = firstUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'btn btn-xs';
+          link.textContent = '打開網址 ↗';
+          actions.appendChild(link);
+        }
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-xs';
+        editBtn.textContent = '放返輸入框';
+        editBtn.addEventListener('click', function () {
+          dom.composerInput.value = text;
+          updateCharCount();
+          dom.composerInput.focus();
+        });
+        actions.appendChild(editBtn);
+
+        const qrBtn = document.createElement('button');
+        qrBtn.type = 'button';
+        qrBtn.className = 'btn btn-xs';
+        qrBtn.textContent = '轉 QR';
+        qrBtn.addEventListener('click', function () { openSnippetQr(text); });
+        actions.appendChild(qrBtn);
+
+        item.appendChild(head);
+        item.appendChild(body);
+        item.appendChild(actions);
+        dom.feedList.insertBefore(item, dom.feedList.firstChild);
+      }
+
+      function handleIncomingData(data) {
+        if (!data || !data.type) return;
+        const text = String(data.text || '');
+        if (data.type === 'live') {
+          if (text) {
+            dom.liveText.textContent = text;
+            dom.liveBox.classList.remove('hidden');
+          } else {
+            dom.liveBox.classList.add('hidden');
+            dom.liveText.textContent = '';
+          }
+          return;
+        }
+        if (data.type === 'clip') {
+          dom.liveBox.classList.add('hidden');
+          addClipItem('in', text);
+          if (dom.autoCopyToggle.checked) {
+            const ok = copyTextSafe(text);
+            showToast(ok ? '已收到並自動複製！' : '已收到（瀏覽器限制自動複製，請撳「一鍵複製」）', ok ? 'success' : '');
+          } else {
+            showToast('收到新剪貼文字！', 'success');
+          }
+        }
+      }
+
+      function registerConn(conn) {
+        conn.on('open', function () {
+          state.conns[conn.peer] = conn;
+          updatePeerCount();
+          showToast('裝置配對成功！', 'success');
+        });
+        conn.on('data', handleIncomingData);
+        conn.on('close', function () {
+          delete state.conns[conn.peer];
+          updatePeerCount();
+          showToast('有裝置已斷開');
+        });
+        conn.on('error', function () {
+          delete state.conns[conn.peer];
+          updatePeerCount();
+        });
+      }
+
+      function initPeer() {
+        if (!window.Peer) {
+          dom.libErrorBanner.classList.remove('hidden');
+          dom.statusBadge.textContent = '欠缺 PeerJS';
+          dom.statusBadge.className = 'badge badge-err';
+          return;
+        }
+        if (state.peer) {
+          try { state.peer.destroy(); } catch (_) {}
+          state.peer = null;
+        }
+        state.conns = {};
+        updatePeerCount();
+
+        state.myCode = genCode();
+        dom.myCodeLabel.textContent = state.myCode;
+        dom.statusBadge.textContent = '連線中…';
+        dom.statusBadge.className = 'badge';
+        drawQrToCanvas(dom.qrCanvas, getShareUrl());
+
+        const peer = new window.Peer(PEER_PREFIX + state.myCode, {
+          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+        });
+        state.peer = peer;
+
+        peer.on('open', function () {
+          dom.statusBadge.textContent = '在線就緒 ✓';
+          dom.statusBadge.className = 'badge badge-ok';
+          if (state.pendingJoinCode) {
+            const target = state.pendingJoinCode;
+            state.pendingJoinCode = '';
+            connectToCode(target);
+          }
+        });
+        peer.on('connection', registerConn);
+        peer.on('error', function (err) {
+          if (err && err.type === 'unavailable-id') {
+            initPeer();
+            return;
+          }
+          if (err && err.type === 'peer-unavailable') {
+            showToast('搵唔到呢個房號，請確認對方開住網頁', 'error');
+            return;
+          }
+          dom.statusBadge.textContent = '連線異常';
+          dom.statusBadge.className = 'badge badge-err';
+        });
+      }
+
+      function connectToCode(raw) {
+        const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length < 4) {
+          showToast('請輸入有效嘅 6 位房號', 'error');
+          return;
+        }
+        if (code === state.myCode) {
+          showToast('唔可以連去自己房號', 'error');
+          return;
+        }
+        if (!state.peer || !state.peer.open) {
+          state.pendingJoinCode = code;
+          return;
+        }
+        showToast('正在連接 ' + code + ' …');
+        const conn = state.peer.connect(PEER_PREFIX + code, { reliable: true });
+        registerConn(conn);
+      }
+
+      function broadcast(payload) {
+        const list = getActiveConns();
+        for (let i = 0; i < list.length; i++) list[i].send(payload);
+        return list.length;
+      }
+
+      function sendComposerText() {
+        const text = dom.composerInput.value;
+        if (!text.trim()) {
+          showToast('請先輸入或貼上文字', 'error');
+          return;
+        }
+        const sent = broadcast({ type: 'clip', text: text });
+        if (!sent) {
+          showToast('未連接任何裝置', 'error');
+          return;
+        }
+        addClipItem('out', text);
+        dom.composerInput.value = '';
+        updateCharCount();
+        showToast('已同步傳送至 ' + sent + ' 部裝置！', 'success');
+      }
+
+      function updateCharCount() {
+        dom.charCountLabel.textContent = dom.composerInput.value.length + ' 字';
+      }
+
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark);
+        dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#0d9488');
+      }
+
+      function initTheme() {
+        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+        if (saved === 'dark' || saved === 'light') {
+          state.themeOverride = saved;
+          applyTheme(saved === 'dark');
+        } else {
+          applyTheme(media ? media.matches : false);
+        }
+        if (media && media.addEventListener) {
+          media.addEventListener('change', function (e) {
+            if (!state.themeOverride) applyTheme(e.matches);
+          });
+        }
+        dom.themeToggleBtn.addEventListener('click', function () {
+          const next = !document.documentElement.classList.contains('dark');
+          state.themeOverride = next ? 'dark' : 'light';
+          applyTheme(next);
+          try { localStorage.setItem(THEME_KEY, state.themeOverride); } catch (_) {}
+        });
+      }
+
+      dom.copyLinkBtn.addEventListener('click', function () {
+        if (copyTextSafe(getShareUrl())) showToast('已複製配對連結！', 'success');
+      });
+      dom.newRoomBtn.addEventListener('click', initPeer);
+      dom.joinBtn.addEventListener('click', function () { connectToCode(dom.joinCodeInput.value); });
+      dom.joinCodeInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') connectToCode(dom.joinCodeInput.value);
+      });
+
+      dom.composerInput.addEventListener('input', function () {
+        updateCharCount();
+        if (!dom.liveSyncToggle.checked) return;
+        if (state.liveTimer) clearTimeout(state.liveTimer);
+        state.liveTimer = setTimeout(function () {
+          broadcast({ type: 'live', text: dom.composerInput.value });
+        }, 280);
+      });
+      dom.composerInput.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          sendComposerText();
+        }
+      });
+
+      dom.pasteBtn.addEventListener('click', async function () {
+        if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+          try {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              dom.composerInput.value = text;
+              updateCharCount();
+              showToast('已貼上剪貼簿文字', 'success');
+              return;
+            }
+          } catch (_) {}
+        }
+        dom.composerInput.focus();
+        showToast('請長按輸入框撳「貼上」（瀏覽器安全限制）');
+      });
+      dom.clearComposerBtn.addEventListener('click', function () {
+        dom.composerInput.value = '';
+        updateCharCount();
+        if (dom.liveSyncToggle.checked) broadcast({ type: 'live', text: '' });
+      });
+      dom.sendBtn.addEventListener('click', sendComposerText);
+
+      dom.copyLiveBtn.addEventListener('click', function () {
+        if (copyTextSafe(dom.liveText.textContent)) showToast('已複製即時文字！', 'success');
+      });
+      dom.clearFeedBtn.addEventListener('click', function () {
+        state.itemCount = 0;
+        dom.feedCountLabel.textContent = '0';
+        dom.feedList.replaceChildren();
+        dom.feedCard.classList.add('hidden');
+      });
+
+      dom.closeQrModalBtn.addEventListener('click', closeSnippetQr);
+      dom.snippetQrModal.addEventListener('click', function (e) {
+        if (e.target === dom.snippetQrModal) closeSnippetQr();
+      });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !dom.snippetQrModal.classList.contains('hidden')) closeSnippetQr();
+      });
+
+      window.addEventListener('pagehide', function () {
+        if (state.liveTimer) clearTimeout(state.liveTimer);
+        if (state.peer) {
+          try { state.peer.destroy(); } catch (_) {}
+        }
+      });
+
+      initTheme();
+      updateCharCount();
+      const params = new URLSearchParams(location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        state.pendingJoinCode = roomParam.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        dom.joinCodeInput.value = state.pendingJoinCode;
+      }
+      initPeer();
+    })();
+  </script>
+</body>
+</html>

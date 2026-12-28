@@ -6,8 +6,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="我的工具箱">
   <meta name="theme-color" content="#0f766e" id="metaThemeColor">
-  <title>我的專屬工具箱 Hub</title>
+  <title>我的專屬工具箱 Hub v2</title>
   <style>
+    /* =====================================================================
+       我的專屬工具箱 Hub v2
+       免改 index.html、免強制改 tools.json：自動掃描 GitHub Public Repo .html
+       ＋ 即時天氣（天文台）/ 匯率 / 港鐵・輕鐵・九巴到站小掛件
+       ===================================================================== */
     :root {
       --bg: #f4f4f5;
       --surface: #ffffff;
@@ -35,6 +40,8 @@
       --rose-text: #be123c;
       --sky-soft: #f0f9ff;
       --sky-text: #0369a1;
+      --cyan-soft: #ecfeff;
+      --cyan-text: #0e7490;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
       --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.07);
       --header-bg: rgba(255, 255, 255, 0.9);
@@ -68,6 +75,8 @@
       --rose-text: #fda4af;
       --sky-soft: rgba(56, 189, 248, 0.15);
       --sky-text: #7dd3fc;
+      --cyan-soft: rgba(34, 211, 238, 0.15);
+      --cyan-text: #67e8f9;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
       --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
       --header-bg: rgba(24, 24, 27, 0.9);
@@ -76,57 +85,215 @@
 
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; min-height: 100%;
-      background: var(--bg); color: var(--text);
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-      font-size: 14px; line-height: 1.45;
+      font-size: 14px;
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
-    button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button, input, select, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
     button { cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     svg { display: block; flex-shrink: 0; }
     .hidden { display: none !important; }
     .tabular { font-variant-numeric: tabular-nums; }
 
     .header {
-      position: sticky; top: 0; z-index: 30;
-      background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
-    .header-inner { max-width: 980px; margin: 0 auto; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .header-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-icon { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #0f766e, #0284c7); color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm); }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0f766e, #0284c7);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
     .brand-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-    .container { max-width: 980px; margin: 0 auto; padding: 14px 14px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
-    .hero-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px; }
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 12px 14px max(28px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 即時資訊小掛件列 */
+    .widgets-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .widgets-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+    .widgets-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    @media (min-width: 680px) { .widgets-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; } }
+
+    .widget-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 11px 13px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .widget-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .widget-label { font-size: 11px; font-weight: 700; color: var(--text-subtle); }
+    .widget-main { font-size: 19px; font-weight: 800; line-height: 1.2; }
+    .widget-sub { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; word-break: break-word; }
+    .widget-warn { font-size: 11px; font-weight: 700; color: var(--amber-text); background: var(--amber-soft); border: 1px solid var(--amber-border); border-radius: 7px; padding: 3px 7px; }
+    .eta-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .eta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .fx-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .fx-chip {
+      padding: 3px 7px;
+      border-radius: 7px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* 搜尋及分類列 */
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
     .search-wrap { position: relative; display: flex; align-items: center; }
     .search-icon { position: absolute; left: 12px; color: var(--text-subtle); pointer-events: none; }
-    .search-input { width: 100%; min-height: 44px; padding: 0 38px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface-soft); font-size: 14px; outline: none; }
+    .search-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 0 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      font-size: 14px;
+      outline: none;
+    }
     .search-input:focus { border-color: var(--accent); }
-    .clear-search-btn { position: absolute; right: 8px; width: 28px; height: 28px; border-radius: 999px; border: 0; background: var(--surface-muted); color: var(--text-subtle); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .clear-search-btn {
+      position: absolute;
+      right: 7px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--surface-muted);
+      color: var(--text-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
 
     .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
     .filter-row::-webkit-scrollbar { display: none; }
-    .filter-chip { flex-shrink: 0; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-muted); font-size: 12px; font-weight: 600; }
+    .filter-chip {
+      flex-shrink: 0;
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
     .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 
+    .sync-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-subtle);
+      padding-top: 2px;
+    }
+
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
-    .section-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .section-title { margin: 0; font-size: 13.5px; font-weight: 700; }
     .section-count { font-size: 11px; color: var(--text-subtle); font-weight: 600; }
 
     .tools-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    @media (min-width: 600px) { .tools-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
+    @media (min-width: 600px) { .tools-grid { grid-template-columns: repeat(2, 1fr); gap: 11px; } }
     @media (min-width: 920px) { .tools-grid { grid-template-columns: repeat(3, 1fr); } }
 
-    .tool-card { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-sm); text-decoration: none; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s; }
+    .tool-card {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 13px;
+      box-shadow: var(--shadow-sm);
+      text-decoration: none;
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+    }
     .tool-card.is-ready:hover { border-color: var(--accent); box-shadow: var(--shadow-md); transform: translateY(-1px); }
     .tool-card.is-planned { opacity: 0.78; background: var(--surface-soft); border-style: dashed; }
     .tool-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .tool-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .tool-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .tone-emerald { background: var(--emerald-soft); color: var(--emerald-text); }
     .tone-blue { background: var(--blue-soft); color: var(--blue-text); }
     .tone-violet { background: var(--violet-soft); color: var(--violet-text); }
@@ -134,34 +301,159 @@
     .tone-amber { background: var(--amber-soft); color: var(--amber-text); }
     .tone-rose { background: var(--rose-soft); color: var(--rose-text); }
     .tone-sky { background: var(--sky-soft); color: var(--sky-text); }
+    .tone-cyan { background: var(--cyan-soft); color: var(--cyan-text); }
 
     .tool-card-right { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-    .badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text-muted); white-space: nowrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
     .badge-net { background: var(--sky-soft); border-color: transparent; color: var(--sky-text); }
     .badge-offline { background: var(--emerald-soft); border-color: transparent; color: var(--emerald-text); }
+    .badge-auto { background: var(--violet-soft); border-color: transparent; color: var(--violet-text); }
     .badge-planned { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-text); }
 
-    .pin-btn { width: 29px; height: 29px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-subtle); display: inline-flex; align-items: center; justify-content: center; }
+    .pin-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     .pin-btn.pinned { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-text); }
 
-    .tool-name { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
-    .tool-desc { margin: 4px 0 0; font-size: 12px; color: var(--text-subtle); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .tool-footer { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-subtle); }
+    .tool-name { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+    .tool-desc {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-subtle);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tool-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
     .tool-file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
     .tool-open-link { color: var(--accent-text); font-weight: 700; }
 
-    .empty-results { text-align: center; padding: 28px 14px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 16px; color: var(--text-subtle); font-size: 13px; }
-    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(9, 9, 11, 0.65); display: flex; align-items: center; justify-content: center; padding: 14px; }
-    .modal-card { width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .empty-results {
+      text-align: center;
+      padding: 26px 14px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 16px;
+      color: var(--text-subtle);
+      font-size: 13px;
+    }
+
+    .btn-sm {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+    /* 設定 Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(9, 9, 11, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
     .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .btn-sm { min-height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 12px; font-weight: 600; }
-    .checklist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
-    .checklist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 12px; }
-    .checklist code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--accent-text); font-weight: 700; }
+    .field-group {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field-title { margin: 0; font-size: 12.5px; font-weight: 700; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .input, .select {
+      width: 100%;
+      min-height: 36px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+    .field-hint { font-size: 11px; color: var(--text-subtle); line-height: 1.45; }
+
     .footer { text-align: center; padding: 8px 10px 4px; font-size: 11px; color: var(--text-subtle); line-height: 1.55; }
-    .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 70; padding: 9px 15px; border-radius: 12px; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      z-index: 70;
+      max-width: calc(100% - 24px);
+      padding: 9px 15px;
+      border-radius: 12px;
+      background: #18181b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
     html.dark .toast { background: #f4f4f5; color: #09090b; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { background: #047857 !important; color: #fff !important; }
+    .toast.error { background: #dc2626 !important; color: #fff !important; }
   </style>
 </head>
 <body>
@@ -178,18 +470,16 @@
           </svg>
         </div>
         <div style="min-width:0;">
-          <h1 class="brand-title">我的專屬工具箱</h1>
-          <p class="brand-sub">離線 ＋ 連網增強 · 零廣告 · 私人 App 入口</p>
+          <h1 class="brand-title">我的專屬工具箱 Hub v2</h1>
+          <p class="brand-sub">自動掃描 Repo・即時天氣 / 匯率 / 到站</p>
         </div>
       </div>
 
       <div class="header-actions">
-        <button id="guideBtn" type="button" class="icon-btn" aria-label="GitHub 檔名清單" title="GitHub 檔名清單">
+        <button id="settingsBtn" type="button" class="icon-btn" aria-label="設定與 Repo 掃描" title="設定與 Repo 掃描">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="9" y1="13" x2="15" y2="13"></line>
-            <line x1="9" y1="17" x2="13" y2="17"></line>
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
 
@@ -207,16 +497,71 @@
   </header>
 
   <main class="container">
+    <!-- 即時天氣 / 匯率 / 到站小掛件 -->
+    <section class="widgets-wrap">
+      <div class="widgets-bar-head">
+        <span style="font-size:12px;font-weight:700;color:var(--text-muted);">即時生活小掛件</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="refreshWidgetsBtn" type="button" class="btn-sm">更新數據</button>
+          <button id="toggleWidgetsBtn" type="button" class="btn-sm">收起</button>
+        </div>
+      </div>
+
+      <div id="widgetsGrid" class="widgets-grid">
+        <!-- 天氣 -->
+        <div class="widget-card">
+          <div class="widget-top">
+            <span class="widget-label" id="wxTitle">天文台天氣</span>
+            <span id="wxTime" class="badge tabular">載入中</span>
+          </div>
+          <div id="wxTemp" class="widget-main tabular">—</div>
+          <div id="wxSub" class="widget-sub">正在讀取天文台開放數據…</div>
+          <div id="wxWarn" class="widget-warn hidden"></div>
+        </div>
+
+        <!-- 匯率 -->
+        <div class="widget-card">
+          <div class="widget-top">
+            <span class="widget-label">即時匯率（HK$100）</span>
+            <span id="fxTime" class="badge tabular">載入中</span>
+          </div>
+          <div id="fxList" class="fx-list">
+            <span class="widget-sub">正在讀取匯率…</span>
+          </div>
+          <div id="fxSub" class="widget-sub" style="font-size:10.5px;color:var(--text-subtle);">點右上設定可揀選貨幣</div>
+        </div>
+
+        <!-- 港鐵／輕鐵／九巴到站 -->
+        <div class="widget-card">
+          <div class="widget-top">
+            <span class="widget-label" id="trTitle">實時到站</span>
+            <span id="trTime" class="badge tabular">載入中</span>
+          </div>
+          <div id="trBody" class="eta-pills">
+            <span class="widget-sub">正在查詢班次…</span>
+          </div>
+          <div id="trSub" class="widget-sub" style="font-size:10.5px;color:var(--text-subtle);">可於設定切換港鐵／輕鐵／九巴</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 搜尋、分類與自動掃描狀態 -->
     <section class="hero-card">
       <div class="search-wrap">
         <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input id="searchInput" type="search" class="search-input" placeholder="搜尋工具名稱、用途或編號（例如 PDF、OCR、AirDrop、白板）">
+        <input id="searchInput" type="search" class="search-input" placeholder="搜尋工具名稱、用途、編號或檔名…">
         <button id="clearSearchBtn" type="button" class="clear-search-btn hidden" aria-label="清除搜尋">×</button>
       </div>
+
       <div id="filterRow" class="filter-row" role="tablist"></div>
+
+      <div class="sync-strip">
+        <span id="repoSyncStatus">清單來源：內置預設＋自動偵測 GitHub Repo（免手動改 index / json）</span>
+        <button id="scanRepoBtn" type="button" class="btn-sm">立即掃描 Repo</button>
+      </div>
     </section>
 
     <section id="pinnedSection" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
@@ -230,35 +575,137 @@
     </section>
 
     <section id="plannedSection" style="display:flex;flex-direction:column;gap:8px;">
-      <div class="section-head"><h2 class="section-title">待製作工具</h2><span id="plannedCount" class="section-count tabular">0</span></div>
+      <div class="section-head"><h2 class="section-title">待製作靈感</h2><span id="plannedCount" class="section-count tabular">0</span></div>
       <div id="plannedGrid" class="tools-grid"></div>
     </section>
 
     <div id="emptyResults" class="empty-results hidden">搵唔到符合關鍵字嘅工具，試下清除搜尋或切換「全部」分類。</div>
 
     <footer class="footer">
-      共 8 款已就緒單頁 HTML 工具 · 全部放喺同一個 GitHub Repo 最頂層目錄即可互通<br>
-      Safari 打開後撳「分享」→「加入主畫面」，即成私人零廣告 App。
+      Hub v2 支援<strong>零維護自動掃描</strong>：只要將新工具 <code>.html</code> 放上呢個 Public Repo 最頂層目錄就會自動出現；<br>
+      亦相容選用 <code>tools.json</code> 作進階分類覆寫（唔放亦完全無問題）。Safari「加入主畫面」即成私人 App。
     </footer>
   </main>
 
-  <div id="guideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="GitHub 檔案結構清單">
+  <!-- 設定與 Repo 管理 Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Hub v2 設定">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 style="margin:0;font-size:16px;">GitHub Repo 檔名核對清單</h3>
-        <button id="closeGuideBtn" type="button" class="btn-sm">關閉</button>
+        <h3 style="margin:0;font-size:16px;">Hub v2 設定</h3>
+        <button id="closeSettingsBtn" type="button" class="btn-sm">關閉</button>
       </div>
-      <ul class="checklist">
-        <li><code>index.html</code><span>呢個總目錄首頁</span></li>
-        <li><code>pdf-suite.html</code><span>#41/#42 萬用 PDF 合併・拆分・轉圖</span></li>
-        <li><code>ocr.html</code><span>#43 中英日文字辨識 OCR</span></li>
-        <li><code>p2p-drop.html</code><span>#51 P2P 跨平台極速傳檔</span></li>
-        <li><code>sync-board.html</code><span>#57 多人即時同步塗鴉白板</span></li>
-        <li><code>watermark.html</code><span>證件安全浮水印工具 Pro</span></li>
-        <li><code>photo-compare.html</code><span>相片壓縮與畫質對比</span></li>
-        <li><code>qrcode.html</code><span>#81 離線 QR Code 產生與掃描</span></li>
-        <li><code>password.html</code><span>#82 高強度密碼／詞組產生器</span></li>
-      </ul>
+
+      <!-- Repo 自動掃描設定 -->
+      <div class="field-group">
+        <h4 class="field-title">1. GitHub Repo 自動掃描（免改 index / json）</h4>
+        <div class="field-row">
+          <div>
+            <label for="cfgOwner" class="field-hint">GitHub 用戶名</label>
+            <input id="cfgOwner" type="text" class="input" placeholder="自動偵測">
+          </div>
+          <div>
+            <label for="cfgRepo" class="field-hint">Repo 名稱</label>
+            <input id="cfgRepo" type="text" class="input" placeholder="例如 tool">
+          </div>
+        </div>
+        <div class="field-hint">
+          當網頁放喺 <code>*.github.io/repo/</code> 時會自動識別；每次上傳新 <code>.html</code> 後撳下面「立即掃描」就會讀入佢嘅 <code>&lt;title&gt;</code> 同 <code>&lt;meta description&gt;</code>。
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="modalScanBtn" type="button" class="btn-sm btn-accent">立即掃描 Repo</button>
+          <button id="clearMetaCacheBtn" type="button" class="btn-sm">清除掃描快取</button>
+        </div>
+      </div>
+
+      <!-- 天氣地區設定 -->
+      <div class="field-group">
+        <h4 class="field-title">2. 天文台分區</h4>
+        <select id="cfgWxDistrict" class="select">
+          <option value="屯門">屯門</option>
+          <option value="元朗公園">元朗公園</option>
+          <option value="天水圍">天水圍</option>
+          <option value="荃灣城門谷">荃灣</option>
+          <option value="沙田">沙田</option>
+          <option value="大埔">大埔</option>
+          <option value="香港天文台">尖沙咀（天文台）</option>
+          <option value="九龍城">九龍城</option>
+          <option value="觀塘">觀塘</option>
+          <option value="赤柱">赤柱</option>
+          <option value="將軍澳">將軍澳</option>
+          <option value="東涌">東涌</option>
+        </select>
+      </div>
+
+      <!-- 交通到站設定 -->
+      <div class="field-group">
+        <h4 class="field-title">3. 實時到站小掛件</h4>
+        <select id="cfgTransitMode" class="select">
+          <option value="mtr">港鐵 MTR</option>
+          <option value="lrt">輕鐵 LRT</option>
+          <option value="kmb">九巴 KMB（自訂站 ID）</option>
+        </select>
+
+        <div id="cfgMtrWrap" class="field-row">
+          <div>
+            <label for="cfgMtrPreset" class="field-hint">常用港鐵站</label>
+            <select id="cfgMtrPreset" class="select">
+              <option value="TML|TUM|屯門站（屯馬綫）|DOWN">屯門站（往烏溪沙）</option>
+              <option value="TML|SIH|兆康站（屯馬綫）|DOWN">兆康站（往烏溪沙）</option>
+              <option value="TML|TIS|天水圍站（屯馬綫）|DOWN">天水圍站（往烏溪沙）</option>
+              <option value="TML|KSR|錦上路站（屯馬綫）|DOWN">錦上路站（往烏溪沙）</option>
+              <option value="EAL|ADM|金鐘站（東鐵綫）|UP">金鐘站（往羅湖/落馬洲）</option>
+              <option value="EAL|MKK|旺角東站（東鐵綫）|UP">旺角東站（往羅湖/落馬洲）</option>
+              <option value="TKL|TKO|將軍澳站（將軍澳綫）|DOWN">將軍澳站（往北角）</option>
+              <option value="TCL|TUC|東涌站（東涌綫）|DOWN">東涌站（往香港）</option>
+            </select>
+          </div>
+          <div>
+            <label for="cfgMtrDir" class="field-hint">行車方向</label>
+            <select id="cfgMtrDir" class="select">
+              <option value="DOWN">DOWN</option>
+              <option value="UP">UP</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cfgLrtWrap" class="hidden">
+          <label for="cfgLrtStation" class="field-hint">輕鐵車站</label>
+          <select id="cfgLrtStation" class="select">
+            <option value="295|輕鐵屯門站">屯門站 (295)</option>
+            <option value="280|輕鐵市中心站">市中心站 (280)</option>
+            <option value="100|輕鐵兆康站">兆康站 (100)</option>
+            <option value="001|輕鐵屯門碼頭">屯門碼頭 (001)</option>
+            <option value="430|輕鐵天水圍站">天水圍站 (430)</option>
+            <option value="600|輕鐵元朗站">元朗站 (600)</option>
+          </select>
+        </div>
+
+        <div id="cfgKmbWrap" class="field-row hidden">
+          <div>
+            <label for="cfgKmbRoute" class="field-hint">九巴路線（如 60X）</label>
+            <input id="cfgKmbRoute" type="text" class="input" placeholder="60X">
+          </div>
+          <div>
+            <label for="cfgKmbStop" class="field-hint">巴士站 ID（16 位）</label>
+            <input id="cfgKmbStop" type="text" class="input" placeholder="例如 647AB0AD358F10DF">
+          </div>
+        </div>
+      </div>
+
+      <!-- 匯率貨幣選擇 -->
+      <div class="field-group">
+        <h4 class="field-title">4. 匯率顯示貨幣（可選最多 4 種）</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;">
+          <label><input type="checkbox" class="cfg-fx-cb" value="JPY" checked> JPY</label>
+          <label><input type="checkbox" class="cfg-fx-cb" value="TWD" checked> TWD</label>
+          <label><input type="checkbox" class="cfg-fx-cb" value="USD" checked> USD</label>
+          <label><input type="checkbox" class="cfg-fx-cb" value="GBP"> GBP</label>
+          <label><input type="checkbox" class="cfg-fx-cb" value="CNY"> CNY</label>
+          <label><input type="checkbox" class="cfg-fx-cb" value="KRW"> KRW</label>
+        </div>
+      </div>
+
+      <button id="saveSettingsBtn" type="button" class="btn-sm btn-accent" style="min-height:40px;justify-content:center;font-size:13px;">儲存設定並即時套用</button>
     </div>
   </div>
 
@@ -268,13 +715,16 @@
     (function () {
       'use strict';
 
-      const TOOLS = [
-        { id: 'pdf-suite', num: '#41/42', name: '萬用 PDF 工具箱', desc: '合併多份 PDF、重排頁序、旋轉、按範圍拆分，或逐頁轉高清 PNG/JPG 打包 ZIP。', category: 'online', categoryLabel: '連網套件', net: true, status: 'ready', href: './pdf-suite.html', file: 'pdf-suite.html', tone: 'rose', icon: 'doc' },
-        { id: 'ocr', num: '#43', name: '中英日文字辨識 OCR', desc: '支援上傳圖片、貼上截圖與掃描 PDF 抽字，附黑白增強與清除中文多餘空格。', category: 'online', categoryLabel: '連網套件', net: true, status: 'ready', href: './ocr.html', file: 'ocr.html', tone: 'amber', icon: 'ocr' },
-        { id: 'p2p-drop', num: '#51', name: 'P2P 跨平台極速傳檔', desc: 'iPhone ⇄ Windows／Android 掃 QR Code 點對點直傳原圖大檔及即時互傳文字。', category: 'online', categoryLabel: 'WebRTC', net: true, status: 'ready', href: './p2p-drop.html', file: 'p2p-drop.html', tone: 'sky', icon: 'drop' },
+      /* 內置基本工具清單（離線即時可用；新上傳嘅 .html 會自動透過 GitHub API 加入） */
+      const BUILTIN_TOOLS = [
+        { id: 'clipboard-sync', num: '#52', name: '臨時同步剪貼簿', desc: '掃 QR Code 配對，手機⇄電腦即時同步文字與連結，支援打字即時顯示及一鍵複製。', category: 'online', categoryLabel: 'WebRTC', net: true, status: 'ready', href: './clipboard-sync.html', file: 'clipboard-sync.html', tone: 'teal', icon: 'clip' },
+        { id: 'net-check', num: '#94', name: 'IP・DNS・網速異常速查', desc: '一開即查公網 IPv4/IPv6、ISP 營運商、CF 邊緣節點延遲、簡易測速與 DoH DNS 對照。', category: 'online', categoryLabel: '連網診斷', net: true, status: 'ready', href: './net-check.html', file: 'net-check.html', tone: 'cyan', icon: 'net' },
+        { id: 'pdf-suite', num: '#41/42', name: '萬用 PDF 工具箱', desc: '合併多份 PDF、重排頁序、旋轉、按範圍拆分、大圖彈窗預覽，或轉 PNG/JPG 打包 ZIP。', category: 'online', categoryLabel: '連網套件', net: true, status: 'ready', href: './pdf-suite.html', file: 'pdf-suite.html', tone: 'rose', icon: 'doc' },
+        { id: 'ocr', num: '#43', name: '中英日文字辨識 OCR', desc: '上傳圖片、貼上截圖或掃描 PDF 抽字，原圖固定置頂可放大 4× 核對。', category: 'online', categoryLabel: '連網套件', net: true, status: 'ready', href: './ocr.html', file: 'ocr.html', tone: 'amber', icon: 'ocr' },
+        { id: 'p2p-drop', num: '#51', name: 'P2P 跨平台極速傳檔', desc: 'iPhone ⇄ Windows／Android 掃碼點對點直傳原圖大檔（保留 EXIF）及 iOS 存入相簿。', category: 'online', categoryLabel: 'WebRTC', net: true, status: 'ready', href: './p2p-drop.html', file: 'p2p-drop.html', tone: 'sky', icon: 'drop' },
         { id: 'sync-board', num: '#57', name: '多人即時同步塗鴉白板', desc: '開房分享 QR Code 一齊即時落筆畫畫討論，支援白板／黑板底切換與匯出 PNG。', category: 'online', categoryLabel: 'WebRTC', net: true, status: 'ready', href: './sync-board.html', file: 'sync-board.html', tone: 'violet', icon: 'board' },
-        { id: 'watermark', num: 'Pro', name: '證件安全浮水印工具 Pro', desc: '5 合 1 離線私隱防護：自訂自由浮水印、塗黑打格、拼 A4、手寫簽名、批量 ZIP 及洗 EXIF。', category: 'photo', categoryLabel: '私隱圖片', net: false, status: 'ready', href: './watermark.html', file: 'watermark.html', tone: 'emerald', icon: 'shield' },
-        { id: 'photo-compare', num: 'Lab', name: '相片壓縮與畫質對比', desc: '比較 6 組解像度與 JPEG 畫質、預估 GAS Base64 上傳負載，同步 1×/4×/8×/16× 睇細節。', category: 'photo', categoryLabel: '私隱圖片', net: false, status: 'ready', href: './photo-compare.html', file: 'photo-compare.html', tone: 'blue', icon: 'compare' },
+        { id: 'watermark', num: 'Pro', name: '證件安全浮水印工具 Pro', desc: '5 合 1 離線私隱防護：全鋪／自由浮水印、塗黑打格、拼 A4、手寫簽名、批量 ZIP 及洗 EXIF。', category: 'photo', categoryLabel: '私隱圖片', net: false, status: 'ready', href: './watermark.html', file: 'watermark.html', tone: 'emerald', icon: 'shield' },
+        { id: 'photo-compare', num: 'Lab', name: '相片壓縮與畫質對比', desc: '比較 6 組解像度與 JPEG 畫質、預估 GAS Base64 上傳負載，同步 1×–16× 睇細節。', category: 'photo', categoryLabel: '私隱圖片', net: false, status: 'ready', href: './photo-compare.html', file: 'photo-compare.html', tone: 'blue', icon: 'compare' },
         { id: 'qrcode', num: '#81', name: '離線 QR Code 產生與掃描', desc: '支援網址、Wi-Fi、WhatsApp、電話及中文 UTF-8，輸出高清 PNG / SVG。', category: 'security', categoryLabel: '數碼安全', net: false, status: 'ready', href: './qrcode.html', file: 'qrcode.html', tone: 'teal', icon: 'qr' },
         { id: 'password', num: '#82', name: '高強度密碼／詞組產生器', desc: '加密級亂數生成隨機密碼、256 詞易記詞組、PIN 及本機密碼健檢。', category: 'security', categoryLabel: '數碼安全', net: false, status: 'ready', href: './password.html', file: 'password.html', tone: 'violet', icon: 'key' },
         { id: 'unit-price', num: '#21', name: '超市格價神器', desc: '比較大細包裝與買二送一優惠，秒計每 100g / 100ml 實價。', category: 'life', categoryLabel: '生活工具', net: false, status: 'planned', file: 'unit-price.html', tone: 'amber', icon: 'tag' },
@@ -285,21 +735,65 @@
         { id: 'all', label: '全部' },
         { id: 'ready', label: '已就緒' },
         { id: 'pinned', label: '已置頂' },
+        { id: 'auto', label: '自動偵測' },
         { id: 'online', label: '連網增強' },
         { id: 'photo', label: '私隱圖片' },
-        { id: 'security', label: '數碼安全' },
-        { id: 'life', label: '生活工具' }
+        { id: 'security', label: '數碼安全' }
       ];
 
       const PIN_KEY = 'my_tools_hub_pins_v1';
       const THEME_KEY = 'my_tools_hub_theme_v1';
-      const state = { filter: 'all', query: '', pins: loadPins(), themeOverride: null };
+      const CFG_KEY = 'my_tools_hub_v2_cfg';
+      const DISCOVERY_KEY = 'my_tools_hub_v2_discovery';
+      const WIDGET_CACHE_KEY = 'my_tools_hub_v2_widgets';
+      const SCAN_TTL_MS = 15 * 60 * 1000;
+
+      const MTR_DEST_NAMES = {
+        TUM: '屯門', WKS: '烏溪沙', ADM: '金鐘', LOH: '羅湖', LMC: '落馬洲',
+        POA: '寶琳', LHP: '康城', NOP: '北角', TUC: '東涌', HOK: '香港',
+        SHS: '上水', TAW: '大圍', HUH: '紅磡', MEF: '美孚'
+      };
+      const FX_LABELS = { JPY: '¥', TWD: 'NT$', USD: 'US$', GBP: '£', CNY: '¥CN', KRW: '₩' };
+
+      const state = {
+        filter: 'all',
+        query: '',
+        pins: loadJson(PIN_KEY, ['clipboard-sync', 'p2p-drop', 'pdf-suite', 'watermark']),
+        cfg: loadCfg(),
+        jsonTools: [],
+        discoveredTools: [],
+        lastScanText: '',
+        themeOverride: null
+      };
       let toastTimer = null;
+      let transitTimer = null;
 
       const dom = {
+        settingsBtn: document.getElementById('settingsBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        iconMoon: document.getElementById('iconMoon'),
+        iconSun: document.getElementById('iconSun'),
+        metaThemeColor: document.getElementById('metaThemeColor'),
+        refreshWidgetsBtn: document.getElementById('refreshWidgetsBtn'),
+        toggleWidgetsBtn: document.getElementById('toggleWidgetsBtn'),
+        widgetsGrid: document.getElementById('widgetsGrid'),
+        wxTitle: document.getElementById('wxTitle'),
+        wxTime: document.getElementById('wxTime'),
+        wxTemp: document.getElementById('wxTemp'),
+        wxSub: document.getElementById('wxSub'),
+        wxWarn: document.getElementById('wxWarn'),
+        fxTime: document.getElementById('fxTime'),
+        fxList: document.getElementById('fxList'),
+        fxSub: document.getElementById('fxSub'),
+        trTitle: document.getElementById('trTitle'),
+        trTime: document.getElementById('trTime'),
+        trBody: document.getElementById('trBody'),
+        trSub: document.getElementById('trSub'),
         searchInput: document.getElementById('searchInput'),
         clearSearchBtn: document.getElementById('clearSearchBtn'),
         filterRow: document.getElementById('filterRow'),
+        repoSyncStatus: document.getElementById('repoSyncStatus'),
+        scanRepoBtn: document.getElementById('scanRepoBtn'),
         pinnedSection: document.getElementById('pinnedSection'),
         pinnedCount: document.getElementById('pinnedCount'),
         pinnedGrid: document.getElementById('pinnedGrid'),
@@ -310,22 +804,87 @@
         plannedCount: document.getElementById('plannedCount'),
         plannedGrid: document.getElementById('plannedGrid'),
         emptyResults: document.getElementById('emptyResults'),
-        guideBtn: document.getElementById('guideBtn'),
-        guideModal: document.getElementById('guideModal'),
-        closeGuideBtn: document.getElementById('closeGuideBtn'),
-        themeToggleBtn: document.getElementById('themeToggleBtn'),
-        iconMoon: document.getElementById('iconMoon'),
-        iconSun: document.getElementById('iconSun'),
-        metaThemeColor: document.getElementById('metaThemeColor'),
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        cfgOwner: document.getElementById('cfgOwner'),
+        cfgRepo: document.getElementById('cfgRepo'),
+        modalScanBtn: document.getElementById('modalScanBtn'),
+        clearMetaCacheBtn: document.getElementById('clearMetaCacheBtn'),
+        cfgWxDistrict: document.getElementById('cfgWxDistrict'),
+        cfgTransitMode: document.getElementById('cfgTransitMode'),
+        cfgMtrWrap: document.getElementById('cfgMtrWrap'),
+        cfgMtrPreset: document.getElementById('cfgMtrPreset'),
+        cfgMtrDir: document.getElementById('cfgMtrDir'),
+        cfgLrtWrap: document.getElementById('cfgLrtWrap'),
+        cfgLrtStation: document.getElementById('cfgLrtStation'),
+        cfgKmbWrap: document.getElementById('cfgKmbWrap'),
+        cfgKmbRoute: document.getElementById('cfgKmbRoute'),
+        cfgKmbStop: document.getElementById('cfgKmbStop'),
+        cfgFxCbs: Array.from(document.querySelectorAll('.cfg-fx-cb')),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
         toastBanner: document.getElementById('toastBanner')
       };
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed !== null && parsed !== undefined ? parsed : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function saveJson(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+      }
+
+      function detectRepoFromLocation() {
+        const hostMatch = (location.hostname || '').match(/^([a-z0-9-]+)\.github\.io$/i);
+        if (!hostMatch) return { owner: '', repo: '' };
+        const owner = hostMatch[1];
+        const parts = (location.pathname || '/').split('/').filter(Boolean);
+        const repo = (parts.length > 0 && parts[0].indexOf('.html') === -1) ? parts[0] : (owner + '.github.io');
+        return { owner: owner, repo: repo };
+      }
+
+      function loadCfg() {
+        const autoRepo = detectRepoFromLocation();
+        const defaults = {
+          owner: autoRepo.owner,
+          repo: autoRepo.repo,
+          widgetsOpen: true,
+          wxDistrict: '屯門',
+          fxList: ['JPY', 'TWD', 'USD'],
+          transitMode: 'mtr',
+          mtrPreset: 'TML|TUM|屯門站（屯馬綫）|DOWN',
+          mtrDir: 'DOWN',
+          lrtStation: '295|輕鐵屯門站',
+          kmbRoute: '60X',
+          kmbStop: ''
+        };
+        const saved = loadJson(CFG_KEY, {});
+        const merged = Object.assign({}, defaults, saved || {});
+        if (!merged.owner && autoRepo.owner) merged.owner = autoRepo.owner;
+        if (!merged.repo && autoRepo.repo) merged.repo = autoRepo.repo;
+        return merged;
+      }
+
+      function showToast(msg, type) {
+        dom.toastBanner.textContent = msg;
+        dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 2200);
+      }
 
       function el(tag, props, children) {
         const node = document.createElement(tag);
         if (props) {
           const keys = Object.keys(props);
           for (let i = 0; i < keys.length; i++) {
-            const k = keys[i]; const v = props[k];
+            const k = keys[i];
+            const v = props[k];
             if (v === null || v === undefined || v === false) continue;
             if (k === 'className') node.className = v;
             else if (k === 'textContent') node.textContent = v;
@@ -349,12 +908,16 @@
           const keys = Object.keys(attrs);
           for (let i = 0; i < keys.length; i++) node.setAttribute(keys[i], String(attrs[keys[i]]));
         }
-        if (Array.isArray(children)) for (let i = 0; i < children.length; i++) if (children[i]) node.appendChild(children[i]);
+        if (Array.isArray(children)) {
+          for (let i = 0; i < children.length; i++) if (children[i]) node.appendChild(children[i]);
+        }
         return node;
       }
 
       function createToolIcon(type) {
-        const c = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+        const c = { width: 21, height: 21, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+        if (type === 'clip') return svgEl('svg', c, [svgEl('rect', { x: 8, y: 2, width: 8, height: 4, rx: 1 }), svgEl('path', { d: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' }), svgEl('line', { x1: 8, y1: 12, x2: 16, y2: 12 })]);
+        if (type === 'net') return svgEl('svg', c, [svgEl('circle', { cx: 12, cy: 12, r: 9 }), svgEl('line', { x1: 3, y1: 12, x2: 21, y2: 12 }), svgEl('path', { d: 'M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18' })]);
         if (type === 'qr') return svgEl('svg', c, [svgEl('rect', { x: 3, y: 3, width: 7, height: 7, rx: 1 }), svgEl('rect', { x: 14, y: 3, width: 7, height: 7, rx: 1 }), svgEl('rect', { x: 3, y: 14, width: 7, height: 7, rx: 1 }), svgEl('path', { d: 'M14 14h3v3h-3zM20 14v3M14 20h7' })]);
         if (type === 'key') return svgEl('svg', c, [svgEl('circle', { cx: 8, cy: 15, r: 4 }), svgEl('path', { d: 'M11 12l9-9M16 7l3 3M19 4l2 2' })]);
         if (type === 'shield') return svgEl('svg', c, [svgEl('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }), svgEl('path', { d: 'M9 12l2 2 4-4' })]);
@@ -364,7 +927,8 @@
         if (type === 'drop') return svgEl('svg', c, [svgEl('path', { d: 'M12 3v12M8 7l4-4 4 4' }), svgEl('path', { d: 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2' })]);
         if (type === 'board') return svgEl('svg', c, [svgEl('path', { d: 'M12 20h9' }), svgEl('path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z' })]);
         if (type === 'tag') return svgEl('svg', c, [svgEl('path', { d: 'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z' })]);
-        return svgEl('svg', c, [svgEl('rect', { x: 4, y: 2, width: 16, height: 20, rx: 2 }), svgEl('line', { x1: 8, y1: 6, x2: 16, y2: 6 })]);
+        if (type === 'calc') return svgEl('svg', c, [svgEl('rect', { x: 4, y: 2, width: 16, height: 20, rx: 2 }), svgEl('line', { x1: 8, y1: 6, x2: 16, y2: 6 })]);
+        return svgEl('svg', c, [svgEl('polyline', { points: '16 18 22 12 16 6' }), svgEl('polyline', { points: '8 6 2 12 8 18' })]);
       }
 
       function createStarIcon(filled) {
@@ -373,27 +937,327 @@
         ]);
       }
 
-      function showToast(text) {
-        dom.toastBanner.textContent = text;
-        dom.toastBanner.classList.add('show');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 1800);
+      /* 合併 3 層工具清單：內置預設 + 選用 tools.json + GitHub API 自動偵測 */
+      function getMergedTools() {
+        const byFile = {};
+        const order = [];
+        function upsert(item) {
+          if (!item || !item.file) return;
+          const key = String(item.file).toLowerCase();
+          if (!byFile[key]) {
+            byFile[key] = Object.assign({}, item);
+            order.push(key);
+          } else {
+            byFile[key] = Object.assign({}, byFile[key], item);
+          }
+        }
+        BUILTIN_TOOLS.forEach(upsert);
+        state.jsonTools.forEach(upsert);
+        state.discoveredTools.forEach(function (d) {
+          const key = String(d.file).toLowerCase();
+          if (!byFile[key]) upsert(d);
+          else if (byFile[key].status === 'planned') {
+            upsert(Object.assign({}, byFile[key], { status: 'ready', href: d.href, autoFound: true }));
+          }
+        });
+        return order.map(function (k) { return byFile[k]; });
       }
 
-      function loadPins() {
+      /* 嘗試讀取選用嘅 tools.json（如果冇放置會靜默略過） */
+      async function loadOptionalToolsJson() {
         try {
-          const raw = localStorage.getItem(PIN_KEY);
-          if (!raw) return ['pdf-suite', 'p2p-drop', 'watermark'];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (_) { return ['pdf-suite', 'p2p-drop', 'watermark']; }
+          const res = await fetch('./tools.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data)) state.jsonTools = data;
+          else if (data && Array.isArray(data.tools)) state.jsonTools = data.tools;
+        } catch (_) {}
       }
 
+      /* 安全讀取新發現 HTML 嘅 <title> 同 <meta description>（DOMParser 零執行） */
+      async function fetchHtmlMetadata(filename) {
+        try {
+          const res = await fetch('./' + encodeURIComponent(filename), { cache: 'no-store' });
+          if (!res.ok) return null;
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html.slice(0, 6000), 'text/html');
+          const titleEl = doc.querySelector('title');
+          const descEl = doc.querySelector('meta[name="description"]');
+          const title = titleEl ? titleEl.textContent.trim() : '';
+          const desc = descEl ? (descEl.getAttribute('content') || '').trim() : '';
+          return { title: title, desc: desc };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function scanGitHubRepo(force) {
+        const owner = (state.cfg.owner || '').trim();
+        const repo = (state.cfg.repo || '').trim();
+        if (!owner || !repo) {
+          dom.repoSyncStatus.textContent = '離線／本機預覽中（放上 GitHub Pages 會自動偵測 Repo，亦可於設定手動填寫）';
+          return;
+        }
+
+        const cached = loadJson(DISCOVERY_KEY, null);
+        if (!force && cached && cached.owner === owner && cached.repo === repo && Array.isArray(cached.items)) {
+          state.discoveredTools = cached.items;
+          renderAll();
+          if (Date.now() - (cached.ts || 0) < SCAN_TTL_MS) {
+            dom.repoSyncStatus.textContent = '已同步 ' + owner + '/' + repo + '（自動發現 ' + cached.items.length + ' 個額外檔案）';
+            return;
+          }
+        }
+
+        dom.scanRepoBtn.disabled = true;
+        dom.repoSyncStatus.textContent = '正在掃描 GitHub Repo：' + owner + '/' + repo + ' …';
+
+        try {
+          const res = await fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/contents/', { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const entries = await res.json();
+          if (!Array.isArray(entries)) throw new Error('非預期格式');
+
+          const knownFiles = {};
+          BUILTIN_TOOLS.forEach(function (t) { if (t.status === 'ready') knownFiles[t.file.toLowerCase()] = true; });
+          state.jsonTools.forEach(function (t) { if (t.file) knownFiles[t.file.toLowerCase()] = true; });
+
+          const cachedByFile = {};
+          if (cached && Array.isArray(cached.items)) {
+            cached.items.forEach(function (it) { cachedByFile[it.file.toLowerCase()] = it; });
+          }
+
+          const found = [];
+          const htmlEntries = entries.filter(function (e) {
+            if (!e || e.type !== 'file' || !e.name) return false;
+            const low = e.name.toLowerCase();
+            return low.endsWith('.html') && low !== 'index.html' && low.charAt(0) !== '_' && low.charAt(0) !== '.';
+          });
+
+          for (let i = 0; i < htmlEntries.length; i++) {
+            const fname = htmlEntries[i].name;
+            const low = fname.toLowerCase();
+            if (knownFiles[low]) continue;
+            if (cachedByFile[low] && !force) {
+              found.push(cachedByFile[low]);
+              continue;
+            }
+            const meta = await fetchHtmlMetadata(fname);
+            const fallbackName = fname.replace(/\.html$/i, '').replace(/[-_]+/g, ' ');
+            found.push({
+              id: 'auto_' + low.replace(/[^a-z0-9]/g, '_'),
+              num: '新',
+              name: (meta && meta.title) ? meta.title : fallbackName,
+              desc: (meta && meta.desc) ? meta.desc : '自動由 GitHub Repo 偵測到嘅新 HTML 工具（免改 index.html）',
+              category: 'auto',
+              categoryLabel: '自動偵測',
+              net: false,
+              autoFound: true,
+              status: 'ready',
+              href: './' + fname,
+              file: fname,
+              tone: 'violet',
+              icon: 'code'
+            });
+          }
+
+          state.discoveredTools = found;
+          saveJson(DISCOVERY_KEY, { owner: owner, repo: repo, ts: Date.now(), items: found });
+          dom.repoSyncStatus.textContent = '已自動掃描 ' + owner + '/' + repo + '（額外發現 ' + found.length + ' 個 .html）';
+          renderAll();
+          if (force) showToast('掃描完成！額外發現 ' + found.length + ' 個工具', 'success');
+        } catch (err) {
+          dom.repoSyncStatus.textContent = '自動掃描暫時失敗（保留內置清單；可能遇 GitHub 限流或離線）';
+          if (force) showToast('掃描失敗：' + (err && err.message ? err.message : '請稍後再試'), 'error');
+        } finally {
+          dom.scanRepoBtn.disabled = false;
+        }
+      }
+
+      /* ======================= 即時生活小掛件 ======================= */
+      function renderWeatherData(data) {
+        if (!data) return;
+        const target = state.cfg.wxDistrict || '屯門';
+        dom.wxTitle.textContent = '天文台 · ' + target;
+        const temps = (data.temperature && data.temperature.data) || [];
+        let found = temps.find(function (t) { return t.place === target; });
+        if (!found) found = temps.find(function (t) { return t.place && t.place.indexOf(target.slice(0, 2)) !== -1; });
+        if (!found) found = temps[0];
+        dom.wxTemp.textContent = found ? (found.value + '°' + (found.unit || 'C')) : '—';
+
+        const humArr = (data.humidity && data.humidity.data) || [];
+        const hum = humArr[0] ? (humArr[0].value + '%') : '—';
+        let rainTxt = '';
+        const rainArr = (data.rainfall && data.rainfall.data) || [];
+        const rPlace = rainArr.find(function (r) { return r.place && r.place.indexOf(target.slice(0, 2)) !== -1; });
+        if (rPlace && rPlace.max > 0) rainTxt = ' · 雨量 ' + rPlace.max + 'mm';
+        dom.wxSub.textContent = '相對濕度 ' + hum + rainTxt + (found && found.place !== target ? ('（參考 ' + found.place + '）') : '');
+
+        const warns = Array.isArray(data.warningMessage) ? data.warningMessage.filter(Boolean) : [];
+        if (warns.length) {
+          dom.wxWarn.textContent = warns[0].slice(0, 48) + (warns[0].length > 48 ? '…' : '');
+          dom.wxWarn.classList.remove('hidden');
+        } else {
+          dom.wxWarn.classList.add('hidden');
+        }
+        dom.wxTime.textContent = data._timeLabel || '已更新';
+      }
+
+      async function fetchWeather() {
+        try {
+          const res = await fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc', { cache: 'no-store' });
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          const d = new Date();
+          data._timeLabel = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          renderWeatherData(data);
+          const cache = loadJson(WIDGET_CACHE_KEY, {});
+          cache.wx = data;
+          saveJson(WIDGET_CACHE_KEY, cache);
+        } catch (_) {
+          const cache = loadJson(WIDGET_CACHE_KEY, {});
+          if (cache.wx) renderWeatherData(cache.wx);
+          else {
+            dom.wxTime.textContent = '離線';
+            dom.wxSub.textContent = '未能連線至天文台';
+          }
+        }
+      }
+
+      function renderFxData(data) {
+        if (!data || !data.rates) return;
+        const list = (Array.isArray(state.cfg.fxList) && state.cfg.fxList.length) ? state.cfg.fxList : ['JPY', 'TWD', 'USD'];
+        const chips = list.map(function (code) {
+          const rate = data.rates[code];
+          if (!rate) return null;
+          const amt = 100 * rate;
+          const formatted = amt >= 100 ? Math.round(amt).toLocaleString('en-US') : amt.toFixed(1);
+          return el('span', { className: 'fx-chip tabular', textContent: (FX_LABELS[code] || code) + formatted });
+        }).filter(Boolean);
+        dom.fxList.replaceChildren.apply(dom.fxList, chips);
+        dom.fxTime.textContent = data._timeLabel || '已更新';
+      }
+
+      async function fetchFx() {
+        try {
+          const res = await fetch('https://open.er-api.com/v6/latest/HKD', { cache: 'no-store' });
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          if (data.result !== 'success') throw new Error();
+          const d = new Date();
+          data._timeLabel = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          renderFxData(data);
+          const cache = loadJson(WIDGET_CACHE_KEY, {});
+          cache.fx = data;
+          saveJson(WIDGET_CACHE_KEY, cache);
+        } catch (_) {
+          const cache = loadJson(WIDGET_CACHE_KEY, {});
+          if (cache.fx) renderFxData(cache.fx);
+          else {
+            dom.fxTime.textContent = '離線';
+            dom.fxList.replaceChildren(el('span', { className: 'widget-sub', textContent: '未能讀取匯率' }));
+          }
+        }
+      }
+
+      function formatMinutesFromIso(iso) {
+        if (!iso) return '—';
+        const diff = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+        if (diff <= 0) return '即將到站';
+        return diff + ' 分';
+      }
+
+      async function fetchTransit() {
+        const mode = state.cfg.transitMode || 'mtr';
+        const d = new Date();
+        const tLabel = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        try {
+          if (mode === 'mtr') {
+            const parts = String(state.cfg.mtrPreset || 'TML|TUM|屯門站（屯馬綫）|DOWN').split('|');
+            const line = parts[0];
+            const sta = parts[1];
+            const title = parts[2] || (line + ' ' + sta);
+            const dir = state.cfg.mtrDir || parts[3] || 'DOWN';
+            dom.trTitle.textContent = title;
+            const res = await fetch('https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=' + encodeURIComponent(line) + '&sta=' + encodeURIComponent(sta), { cache: 'no-store' });
+            const j = await res.json();
+            const node = j.data && j.data[line + '-' + sta];
+            const trains = (node && Array.isArray(node[dir])) ? node[dir].slice(0, 3) : [];
+            if (!trains.length) {
+              dom.trBody.replaceChildren(el('span', { className: 'widget-sub', textContent: '目前未有 ' + dir + ' 班次資料' }));
+            } else {
+              dom.trBody.replaceChildren.apply(dom.trBody, trains.map(function (tr) {
+                const dest = MTR_DEST_NAMES[tr.dest] || tr.dest;
+                const mins = Number(tr.ttnt) <= 0 ? '即將' : (tr.ttnt + ' 分');
+                return el('span', { className: 'eta-pill tabular', textContent: '往' + dest + ' ' + mins });
+              }));
+            }
+            dom.trTime.textContent = tLabel;
+            dom.trSub.textContent = '方向：' + dir + '（每 60 秒自動更新）';
+          } else if (mode === 'lrt') {
+            const parts = String(state.cfg.lrtStation || '295|輕鐵屯門站').split('|');
+            const sid = parts[0];
+            dom.trTitle.textContent = parts[1] || ('輕鐵 ' + sid);
+            const res = await fetch('https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=' + encodeURIComponent(sid), { cache: 'no-store' });
+            const j = await res.json();
+            const rows = [];
+            (j.platform_list || []).forEach(function (plat) {
+              (plat.route_list || []).forEach(function (rt) {
+                if (rows.length < 4 && rt.route_no) {
+                  const tm = (rt.time_ch === '-' || rt.time_ch === '即將抵達') ? '即將' : rt.time_ch;
+                  rows.push(el('span', { className: 'eta-pill tabular', textContent: rt.route_no + ' ' + tm }));
+                }
+              });
+            });
+            if (!rows.length) dom.trBody.replaceChildren(el('span', { className: 'widget-sub', textContent: '目前未有輕鐵到站資料' }));
+            else dom.trBody.replaceChildren.apply(dom.trBody, rows);
+            dom.trTime.textContent = tLabel;
+            dom.trSub.textContent = '站編號 ' + sid + '（每 60 秒更新）';
+          } else {
+            const route = (state.cfg.kmbRoute || '').trim().toUpperCase();
+            const stop = (state.cfg.kmbStop || '').trim().toUpperCase();
+            dom.trTitle.textContent = '九巴 ' + (route || '—');
+            if (!route || !stop) {
+              dom.trTime.textContent = '待設定';
+              dom.trBody.replaceChildren(el('span', { className: 'widget-sub', textContent: '請於設定填入九巴路線同 16 位站 ID' }));
+              return;
+            }
+            const res = await fetch('https://data.etabus.gov.hk/v1/transport/kmb/eta/' + encodeURIComponent(stop) + '/' + encodeURIComponent(route) + '/1', { cache: 'no-store' });
+            const j = await res.json();
+            const list = (Array.isArray(j.data) ? j.data : []).filter(function (x) { return x.eta; }).slice(0, 3);
+            if (!list.length) dom.trBody.replaceChildren(el('span', { className: 'widget-sub', textContent: '暫無班次資料' }));
+            else {
+              dom.trBody.replaceChildren.apply(dom.trBody, list.map(function (b) {
+                return el('span', { className: 'eta-pill tabular', textContent: formatMinutesFromIso(b.eta) });
+              }));
+            }
+            dom.trTime.textContent = tLabel;
+            dom.trSub.textContent = list[0] && list[0].dest_tc ? ('往 ' + list[0].dest_tc) : ('站 ' + stop.slice(0, 6) + '…');
+          }
+        } catch (_) {
+          dom.trTime.textContent = '離線';
+          dom.trBody.replaceChildren(el('span', { className: 'widget-sub', textContent: '未能取得實時到站數據' }));
+        }
+      }
+
+      function refreshAllWidgets() {
+        fetchWeather();
+        fetchFx();
+        fetchTransit();
+      }
+
+      function applyWidgetsOpenUI() {
+        const open = state.cfg.widgetsOpen !== false;
+        dom.widgetsGrid.classList.toggle('hidden', !open);
+        dom.toggleWidgetsBtn.textContent = open ? '收起' : '展開掛件';
+      }
+
+      /* ======================= 工具卡片渲染 ======================= */
       function togglePin(id) {
         const idx = state.pins.indexOf(id);
         if (idx === -1) { state.pins.push(id); showToast('已加入常用置頂'); }
         else { state.pins.splice(idx, 1); showToast('已取消置頂'); }
-        try { localStorage.setItem(PIN_KEY, JSON.stringify(state.pins)); } catch (_) {}
+        saveJson(PIN_KEY, state.pins);
         renderAll();
       }
 
@@ -401,7 +1265,8 @@
         const f = state.filter;
         if (f === 'ready' && tool.status !== 'ready') return false;
         if (f === 'pinned' && state.pins.indexOf(tool.id) === -1) return false;
-        if (f !== 'all' && f !== 'ready' && f !== 'pinned' && tool.category !== f) return false;
+        if (f === 'auto' && !tool.autoFound) return false;
+        if (f !== 'all' && f !== 'ready' && f !== 'pinned' && f !== 'auto' && tool.category !== f) return false;
         const q = state.query.trim().toLowerCase();
         if (!q) return true;
         return [tool.num, tool.name, tool.desc, tool.categoryLabel, tool.file].join(' ').toLowerCase().indexOf(q) !== -1;
@@ -411,7 +1276,8 @@
         const isReady = tool.status === 'ready';
         const isPinned = state.pins.indexOf(tool.id) !== -1;
         const pinBtn = isReady ? el('button', {
-          type: 'button', className: 'pin-btn' + (isPinned ? ' pinned' : ''),
+          type: 'button',
+          className: 'pin-btn' + (isPinned ? ' pinned' : ''),
           'aria-label': isPinned ? '取消置頂' : '置頂',
           onClick: function (e) { e.preventDefault(); e.stopPropagation(); togglePin(tool.id); }
         }, [createStarIcon(isPinned)]) : null;
@@ -419,12 +1285,15 @@
         const props = { className: 'tool-card ' + (isReady ? 'is-ready' : 'is-planned') };
         if (isReady) props.href = tool.href;
 
+        const badgeCls = tool.autoFound ? 'badge-auto' : (isReady ? (tool.net ? 'badge-net' : 'badge-offline') : 'badge-planned');
+        const badgeText = tool.autoFound ? '自動偵測' : (isReady ? (tool.net ? '連網' : '離線') : '計劃中');
+
         return el(isReady ? 'a' : 'div', props, [
           el('div', { className: 'tool-card-top' }, [
-            el('div', { className: 'tool-icon tone-' + tool.tone }, [createToolIcon(tool.icon)]),
+            el('div', { className: 'tool-icon tone-' + (tool.tone || 'teal') }, [createToolIcon(tool.icon)]),
             el('div', { className: 'tool-card-right' }, [
-              el('span', { className: 'badge tabular', textContent: tool.num }),
-              el('span', { className: 'badge ' + (isReady ? (tool.net ? 'badge-net' : 'badge-offline') : 'badge-planned'), textContent: isReady ? (tool.net ? '連網' : '離線') : '計劃中' }),
+              el('span', { className: 'badge tabular', textContent: tool.num || '工具' }),
+              el('span', { className: 'badge ' + badgeCls, textContent: badgeText }),
               pinBtn
             ])
           ]),
@@ -442,15 +1311,21 @@
       function renderAll() {
         dom.filterRow.replaceChildren.apply(dom.filterRow, FILTERS.map(function (f) {
           return el('button', {
-            type: 'button', role: 'tab', 'aria-selected': state.filter === f.id ? 'true' : 'false',
-            className: 'filter-chip' + (state.filter === f.id ? ' active' : ''), textContent: f.label,
+            type: 'button',
+            role: 'tab',
+            'aria-selected': state.filter === f.id ? 'true' : 'false',
+            className: 'filter-chip' + (state.filter === f.id ? ' active' : ''),
+            textContent: f.label,
             onClick: function () { state.filter = f.id; renderAll(); }
           });
         }));
 
-        const filtered = TOOLS.filter(matchesTool);
+        const all = getMergedTools();
+        const filtered = all.filter(matchesTool);
         const showPinned = state.filter === 'all' && !state.query.trim();
-        const pinned = [], ready = [], planned = [];
+        const pinned = [];
+        const ready = [];
+        const planned = [];
         for (let i = 0; i < filtered.length; i++) {
           const t = filtered[i];
           if (t.status === 'planned') planned.push(t);
@@ -473,34 +1348,147 @@
         dom.emptyResults.classList.toggle('hidden', filtered.length > 0);
       }
 
+      /* ======================= 設定 Modal ======================= */
+      function syncTransitSettingsUI() {
+        const mode = dom.cfgTransitMode.value;
+        dom.cfgMtrWrap.classList.toggle('hidden', mode !== 'mtr');
+        dom.cfgLrtWrap.classList.toggle('hidden', mode !== 'lrt');
+        dom.cfgKmbWrap.classList.toggle('hidden', mode !== 'kmb');
+      }
+
+      function openSettings() {
+        dom.cfgOwner.value = state.cfg.owner || '';
+        dom.cfgRepo.value = state.cfg.repo || '';
+        dom.cfgWxDistrict.value = state.cfg.wxDistrict || '屯門';
+        dom.cfgTransitMode.value = state.cfg.transitMode || 'mtr';
+        dom.cfgMtrPreset.value = state.cfg.mtrPreset || 'TML|TUM|屯門站（屯馬綫）|DOWN';
+        dom.cfgMtrDir.value = state.cfg.mtrDir || 'DOWN';
+        dom.cfgLrtStation.value = state.cfg.lrtStation || '295|輕鐵屯門站';
+        dom.cfgKmbRoute.value = state.cfg.kmbRoute || '60X';
+        dom.cfgKmbStop.value = state.cfg.kmbStop || '';
+        const fxSelected = state.cfg.fxList || ['JPY', 'TWD', 'USD'];
+        for (let i = 0; i < dom.cfgFxCbs.length; i++) {
+          dom.cfgFxCbs[i].checked = fxSelected.indexOf(dom.cfgFxCbs[i].value) !== -1;
+        }
+        syncTransitSettingsUI();
+        dom.settingsModal.classList.remove('hidden');
+      }
+
+      function closeSettings() {
+        dom.settingsModal.classList.add('hidden');
+      }
+
+      function saveSettings() {
+        state.cfg.owner = dom.cfgOwner.value.trim();
+        state.cfg.repo = dom.cfgRepo.value.trim();
+        state.cfg.wxDistrict = dom.cfgWxDistrict.value;
+        state.cfg.transitMode = dom.cfgTransitMode.value;
+        state.cfg.mtrPreset = dom.cfgMtrPreset.value;
+        state.cfg.mtrDir = dom.cfgMtrDir.value;
+        state.cfg.lrtStation = dom.cfgLrtStation.value;
+        state.cfg.kmbRoute = dom.cfgKmbRoute.value.trim().toUpperCase();
+        state.cfg.kmbStop = dom.cfgKmbStop.value.trim().toUpperCase();
+        const pickedFx = [];
+        for (let i = 0; i < dom.cfgFxCbs.length; i++) {
+          if (dom.cfgFxCbs[i].checked && pickedFx.length < 4) pickedFx.push(dom.cfgFxCbs[i].value);
+        }
+        state.cfg.fxList = pickedFx.length ? pickedFx : ['JPY', 'TWD', 'USD'];
+        saveJson(CFG_KEY, state.cfg);
+        closeSettings();
+        refreshAllWidgets();
+        scanGitHubRepo(true);
+        showToast('設定已儲存！', 'success');
+      }
+
       function applyTheme(isDark) {
         document.documentElement.classList.toggle('dark', isDark);
         dom.iconMoon.classList.toggle('hidden', isDark);
         dom.iconSun.classList.toggle('hidden', !isDark);
         dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#0f766e');
       }
+
       function initTheme() {
         const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
         let saved = null;
         try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
         if (saved === 'dark' || saved === 'light') { state.themeOverride = saved; applyTheme(saved === 'dark'); }
         else applyTheme(media ? media.matches : false);
-        if (media && media.addEventListener) media.addEventListener('change', function (e) { if (!state.themeOverride) applyTheme(e.matches); });
+        if (media && media.addEventListener) {
+          media.addEventListener('change', function (e) { if (!state.themeOverride) applyTheme(e.matches); });
+        }
         dom.themeToggleBtn.addEventListener('click', function () {
           const next = !document.documentElement.classList.contains('dark');
-          state.themeOverride = next ? 'dark' : 'light'; applyTheme(next);
+          state.themeOverride = next ? 'dark' : 'light';
+          applyTheme(next);
           try { localStorage.setItem(THEME_KEY, state.themeOverride); } catch (_) {}
         });
       }
 
-      dom.searchInput.addEventListener('input', function () { state.query = this.value; dom.clearSearchBtn.classList.toggle('hidden', !state.query); renderAll(); });
-      dom.clearSearchBtn.addEventListener('click', function () { state.query = ''; dom.searchInput.value = ''; dom.clearSearchBtn.classList.add('hidden'); renderAll(); });
-      dom.guideBtn.addEventListener('click', function () { dom.guideModal.classList.remove('hidden'); });
-      dom.closeGuideBtn.addEventListener('click', function () { dom.guideModal.classList.add('hidden'); });
-      dom.guideModal.addEventListener('click', function (e) { if (e.target === dom.guideModal) dom.guideModal.classList.add('hidden'); });
+      dom.searchInput.addEventListener('input', function () {
+        state.query = this.value;
+        dom.clearSearchBtn.classList.toggle('hidden', !state.query);
+        renderAll();
+      });
+      dom.clearSearchBtn.addEventListener('click', function () {
+        state.query = '';
+        dom.searchInput.value = '';
+        dom.clearSearchBtn.classList.add('hidden');
+        renderAll();
+      });
+      dom.refreshWidgetsBtn.addEventListener('click', function () {
+        refreshAllWidgets();
+        showToast('正在更新天氣・匯率・到站');
+      });
+      dom.toggleWidgetsBtn.addEventListener('click', function () {
+        state.cfg.widgetsOpen = state.cfg.widgetsOpen === false;
+        saveJson(CFG_KEY, state.cfg);
+        applyWidgetsOpenUI();
+      });
+      dom.scanRepoBtn.addEventListener('click', function () { scanGitHubRepo(true); });
+      dom.settingsBtn.addEventListener('click', openSettings);
+      dom.closeSettingsBtn.addEventListener('click', closeSettings);
+      dom.settingsModal.addEventListener('click', function (e) { if (e.target === dom.settingsModal) closeSettings(); });
+      dom.cfgTransitMode.addEventListener('change', syncTransitSettingsUI);
+      dom.cfgMtrPreset.addEventListener('change', function () {
+        const parts = this.value.split('|');
+        if (parts[3]) dom.cfgMtrDir.value = parts[3];
+      });
+      dom.modalScanBtn.addEventListener('click', function () {
+        state.cfg.owner = dom.cfgOwner.value.trim();
+        state.cfg.repo = dom.cfgRepo.value.trim();
+        saveJson(CFG_KEY, state.cfg);
+        scanGitHubRepo(true);
+      });
+      dom.clearMetaCacheBtn.addEventListener('click', function () {
+        try { localStorage.removeItem(DISCOVERY_KEY); } catch (_) {}
+        state.discoveredTools = [];
+        renderAll();
+        showToast('已清除掃描快取');
+      });
+      dom.saveSettingsBtn.addEventListener('click', saveSettings);
+      window.addEventListener('pagehide', function () {
+        if (transitTimer) clearInterval(transitTimer);
+      });
 
       initTheme();
+      applyWidgetsOpenUI();
       renderAll();
+
+      // 先顯示快取再背景更新，減少等待白格
+      const cache = loadJson(WIDGET_CACHE_KEY, {});
+      if (cache.wx) renderWeatherData(cache.wx);
+      if (cache.fx) renderFxData(cache.fx);
+
+      refreshAllWidgets();
+      transitTimer = setInterval(function () {
+        if (!document.hidden && state.cfg.widgetsOpen !== false) fetchTransit();
+      }, 60000);
+
+      (async function () {
+        await loadOptionalToolsJson();
+        renderAll();
+        await scanGitHubRepo(false);
+      })();
     })();
   </script>
 </body>
