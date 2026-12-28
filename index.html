@@ -8,9 +8,6 @@
   <meta name="theme-color" content="#0f766e" id="metaThemeColor">
   <title>我的專屬工具箱 Hub</title>
   <style>
-    /* =====================================================================
-       純內置 CSS（零外部依賴，離線 / GitHub Pages / Documents 均穩定顯示）
-       ===================================================================== */
     :root {
       --bg: #f4f4f5;
       --surface: #ffffff;
@@ -22,7 +19,6 @@
       --text-muted: #52525b;
       --text-subtle: #71717a;
       --accent: #0f766e;
-      --accent-hover: #0d5e58;
       --accent-soft: #f0fdfa;
       --accent-border: #99f6e4;
       --accent-text: #0f766e;
@@ -35,6 +31,10 @@
       --violet-text: #6d28d9;
       --emerald-soft: #ecfdf5;
       --emerald-text: #047857;
+      --rose-soft: #fff1f2;
+      --rose-text: #be123c;
+      --sky-soft: #f0f9ff;
+      --sky-text: #0369a1;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
       --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.07);
       --header-bg: rgba(255, 255, 255, 0.9);
@@ -52,7 +52,6 @@
       --text-muted: #d4d4d8;
       --text-subtle: #a1a1aa;
       --accent: #14b8a6;
-      --accent-hover: #0d9488;
       --accent-soft: rgba(20, 184, 166, 0.14);
       --accent-border: rgba(20, 184, 166, 0.34);
       --accent-text: #5eead4;
@@ -65,544 +64,108 @@
       --violet-text: #c4b5fd;
       --emerald-soft: rgba(16, 185, 129, 0.15);
       --emerald-text: #6ee7b7;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --rose-text: #fda4af;
+      --sky-soft: rgba(56, 189, 248, 0.15);
+      --sky-text: #7dd3fc;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
       --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
       --header-bg: rgba(24, 24, 27, 0.9);
       color-scheme: dark;
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
+    *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-      font-size: 14px;
-      line-height: 1.45;
+      font-size: 14px; line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
-
-    button, input, a {
-      font: inherit;
-      color: inherit;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
     button { cursor: pointer; }
     svg { display: block; flex-shrink: 0; }
     .hidden { display: none !important; }
     .tabular { font-variant-numeric: tabular-nums; }
 
-    /* 頂部固定導覽列 */
     .header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--header-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 30;
+      background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
+    .header-inner { max-width: 980px; margin: 0 auto; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #0f766e, #0284c7); color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm); }
+    .brand-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; }
 
-    .header-inner {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .container { max-width: 980px; margin: 0 auto; padding: 14px 14px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+    .hero-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px; }
+    .search-wrap { position: relative; display: flex; align-items: center; }
+    .search-icon { position: absolute; left: 12px; color: var(--text-subtle); pointer-events: none; }
+    .search-input { width: 100%; min-height: 44px; padding: 0 38px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface-soft); font-size: 14px; outline: none; }
+    .search-input:focus { border-color: var(--accent); }
+    .clear-search-btn { position: absolute; right: 8px; width: 28px; height: 28px; border-radius: 999px; border: 0; background: var(--surface-muted); color: var(--text-subtle); display: flex; align-items: center; justify-content: center; font-size: 14px; }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-chip { flex-shrink: 0; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-muted); font-size: 12px; font-weight: 600; }
+    .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #0f766e, #0284c7);
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: var(--shadow-sm);
-    }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+    .section-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .section-count { font-size: 11px; color: var(--text-subtle); font-weight: 600; }
 
-    .brand-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .tools-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 600px) { .tools-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
+    @media (min-width: 920px) { .tools-grid { grid-template-columns: repeat(3, 1fr); } }
 
-    .brand-sub {
-      margin: 2px 0 0;
-      font-size: 11px;
-      color: var(--text-subtle);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .icon-btn:hover {
-      border-color: var(--border-strong);
-    }
-
-    /* 主容器 */
-    .container {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 14px 14px max(28px, env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* 搜尋與狀態欄 */
-    .hero-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      color: var(--text-subtle);
-      pointer-events: none;
-    }
-
-    .search-input {
-      width: 100%;
-      min-height: 44px;
-      padding: 0 38px 0 38px;
-      border-radius: 12px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface-soft);
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-    }
-
-    .clear-search-btn {
-      position: absolute;
-      right: 8px;
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      border: 0;
-      background: var(--surface-muted);
-      color: var(--text-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-    }
-
-    .filter-row {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      scrollbar-width: none;
-    }
-
-    .filter-row::-webkit-scrollbar {
-      display: none;
-    }
-
-    .filter-chip {
-      flex-shrink: 0;
-      min-height: 34px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
-    }
-
-    .filter-chip.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    /* 區段標題 */
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 0 2px;
-    }
-
-    .section-title {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .section-count {
-      font-size: 11px;
-      color: var(--text-subtle);
-      font-weight: 600;
-    }
-
-    /* 工具卡片網格 */
-    .tools-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    @media (min-width: 600px) {
-      .tools-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
-      }
-    }
-
-    @media (min-width: 920px) {
-      .tools-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-
-    .tool-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      box-shadow: var(--shadow-sm);
-      text-decoration: none;
-      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .tool-card.is-ready:hover {
-      border-color: var(--accent);
-      box-shadow: var(--shadow-md);
-      transform: translateY(-1px);
-    }
-
-    .tool-card.is-ready:active {
-      transform: scale(0.99);
-    }
-
-    .tool-card.is-planned {
-      opacity: 0.78;
-      background: var(--surface-soft);
-      border-style: dashed;
-    }
-
-    .tool-card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .tool-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
+    .tool-card { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-sm); text-decoration: none; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s; }
+    .tool-card.is-ready:hover { border-color: var(--accent); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+    .tool-card.is-planned { opacity: 0.78; background: var(--surface-soft); border-style: dashed; }
+    .tool-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .tool-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .tone-emerald { background: var(--emerald-soft); color: var(--emerald-text); }
     .tone-blue { background: var(--blue-soft); color: var(--blue-text); }
     .tone-violet { background: var(--violet-soft); color: var(--violet-text); }
     .tone-teal { background: var(--accent-soft); color: var(--accent-text); }
     .tone-amber { background: var(--amber-soft); color: var(--amber-text); }
+    .tone-rose { background: var(--rose-soft); color: var(--rose-text); }
+    .tone-sky { background: var(--sky-soft); color: var(--sky-text); }
 
-    .tool-card-right {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
+    .tool-card-right { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text-muted); white-space: nowrap; }
+    .badge-net { background: var(--sky-soft); border-color: transparent; color: var(--sky-text); }
+    .badge-offline { background: var(--emerald-soft); border-color: transparent; color: var(--emerald-text); }
+    .badge-planned { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-text); }
 
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: 10px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--surface-muted);
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
+    .pin-btn { width: 29px; height: 29px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-subtle); display: inline-flex; align-items: center; justify-content: center; }
+    .pin-btn.pinned { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-text); }
 
-    .badge-ready {
-      background: var(--emerald-soft);
-      border-color: transparent;
-      color: var(--emerald-text);
-    }
+    .tool-name { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .tool-desc { margin: 4px 0 0; font-size: 12px; color: var(--text-subtle); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .tool-footer { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-subtle); }
+    .tool-file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
+    .tool-open-link { color: var(--accent-text); font-weight: 700; }
 
-    .badge-planned {
-      background: var(--amber-soft);
-      border-color: var(--amber-border);
-      color: var(--amber-text);
-    }
-
-    .pin-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text-subtle);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .pin-btn.pinned {
-      background: var(--amber-soft);
-      border-color: var(--amber-border);
-      color: var(--amber-text);
-    }
-
-    .tool-name {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.3;
-    }
-
-    .tool-desc {
-      margin: 4px 0 0;
-      font-size: 12px;
-      color: var(--text-subtle);
-      line-height: 1.45;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .tool-footer {
-      margin-top: auto;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11px;
-      color: var(--text-subtle);
-    }
-
-    .tool-file {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10.5px;
-    }
-
-    .tool-open-link {
-      color: var(--accent-text);
-      font-weight: 700;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .empty-results {
-      text-align: center;
-      padding: 28px 14px;
-      background: var(--surface);
-      border: 1px dashed var(--border-strong);
-      border-radius: 16px;
-      color: var(--text-subtle);
-      font-size: 13px;
-    }
-
-    /* 檔案清單核對抽屜／視窗 */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(9, 9, 11, 0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 520px;
-      max-height: 85vh;
-      overflow-y: auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: var(--shadow-md);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .modal-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-    }
-
-    .btn-sm {
-      min-height: 32px;
-      padding: 0 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-muted);
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .checklist {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .checklist li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 11px;
-      border-radius: 10px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      font-size: 12px;
-    }
-
-    .checklist code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
-      color: var(--accent-text);
-      font-weight: 700;
-    }
-
-    .tip-box {
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      font-size: 12px;
-      line-height: 1.5;
-      color: var(--text);
-    }
-
-    .footer {
-      text-align: center;
-      padding: 8px 10px 4px;
-      font-size: 11px;
-      color: var(--text-subtle);
-      line-height: 1.55;
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: max(18px, env(safe-area-inset-bottom));
-      transform: translate(-50%, 16px);
-      z-index: 70;
-      padding: 9px 15px;
-      border-radius: 12px;
-      background: #18181b;
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-    }
-
-    html.dark .toast {
-      background: #f4f4f5;
-      color: #09090b;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    .empty-results { text-align: center; padding: 28px 14px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 16px; color: var(--text-subtle); font-size: 13px; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(9, 9, 11, 0.65); display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal-card { width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn-sm { min-height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 12px; font-weight: 600; }
+    .checklist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .checklist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 12px; }
+    .checklist code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--accent-text); font-weight: 700; }
+    .footer { text-align: center; padding: 8px 10px 4px; font-size: 11px; color: var(--text-subtle); line-height: 1.55; }
+    .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 70; padding: 9px 15px; border-radius: 12px; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
   </style>
 </head>
 <body>
 
-  <!-- 頂部固定導覽列 -->
   <header class="header">
     <div class="header-inner">
       <div class="brand">
@@ -616,12 +179,12 @@
         </div>
         <div style="min-width:0;">
           <h1 class="brand-title">我的專屬工具箱</h1>
-          <p class="brand-sub">100% 離線本機運算 · 零廣告 · 私人 App 入口</p>
+          <p class="brand-sub">離線 ＋ 連網增強 · 零廣告 · 私人 App 入口</p>
         </div>
       </div>
 
       <div class="header-actions">
-        <button id="guideBtn" type="button" class="icon-btn" aria-label="GitHub 檔名清單與說明" title="GitHub 檔名清單">
+        <button id="guideBtn" type="button" class="icon-btn" aria-label="GitHub 檔名清單" title="GitHub 檔名清單">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
@@ -630,7 +193,7 @@
           </svg>
         </button>
 
-        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色／淺色模式" title="切換深色／淺色模式">
+        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色／淺色模式">
           <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
@@ -644,78 +207,58 @@
   </header>
 
   <main class="container">
-    <!-- 搜尋與分類列 -->
-    <section class="hero-card" aria-label="搜尋與篩選工具">
+    <section class="hero-card">
       <div class="search-wrap">
         <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input id="searchInput" type="search" class="search-input" placeholder="搜尋工具名稱、用途或編號（例如 81、密碼、浮水印）">
+        <input id="searchInput" type="search" class="search-input" placeholder="搜尋工具名稱、用途或編號（例如 PDF、OCR、AirDrop、白板）">
         <button id="clearSearchBtn" type="button" class="clear-search-btn hidden" aria-label="清除搜尋">×</button>
       </div>
-
-      <div id="filterRow" class="filter-row" role="tablist" aria-label="工具分類"></div>
+      <div id="filterRow" class="filter-row" role="tablist"></div>
     </section>
 
-    <!-- 置頂區（有置頂時顯示） -->
     <section id="pinnedSection" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-      <div class="section-head">
-        <h2 class="section-title">常用置頂</h2>
-        <span id="pinnedCount" class="section-count tabular">0</span>
-      </div>
+      <div class="section-head"><h2 class="section-title">常用置頂</h2><span id="pinnedCount" class="section-count tabular">0</span></div>
       <div id="pinnedGrid" class="tools-grid"></div>
     </section>
 
-    <!-- 已就緒工具 -->
     <section id="readySection" style="display:flex;flex-direction:column;gap:8px;">
-      <div class="section-head">
-        <h2 class="section-title">已就緒（即撳即用）</h2>
-        <span id="readyCount" class="section-count tabular">0</span>
-      </div>
+      <div class="section-head"><h2 class="section-title">已就緒（即撳即用）</h2><span id="readyCount" class="section-count tabular">0</span></div>
       <div id="readyGrid" class="tools-grid"></div>
     </section>
 
-    <!-- 準備新增 / 待製作工具清單 -->
     <section id="plannedSection" style="display:flex;flex-direction:column;gap:8px;">
-      <div class="section-head">
-        <h2 class="section-title">計劃中下一批工具</h2>
-        <span id="plannedCount" class="section-count tabular">0</span>
-      </div>
+      <div class="section-head"><h2 class="section-title">待製作工具</h2><span id="plannedCount" class="section-count tabular">0</span></div>
       <div id="plannedGrid" class="tools-grid"></div>
     </section>
 
-    <!-- 無符合結果 -->
-    <div id="emptyResults" class="empty-results hidden">
-      搵唔到符合關鍵字嘅工具，試下清除搜尋或切換「全部」分類。
-    </div>
+    <div id="emptyResults" class="empty-results hidden">搵唔到符合關鍵字嘅工具，試下清除搜尋或切換「全部」分類。</div>
 
     <footer class="footer">
-      所有工具均為單一 HTML 檔案 · 放喺同一個 GitHub Public Repo 入面即可互通<br>
-      Safari 打開後撳「分享」→「加入主畫面」，以後即開即用。
+      共 8 款已就緒單頁 HTML 工具 · 全部放喺同一個 GitHub Repo 最頂層目錄即可互通<br>
+      Safari 打開後撳「分享」→「加入主畫面」，即成私人零廣告 App。
     </footer>
   </main>
 
-  <!-- GitHub Repo 上傳檔名對照清單 Modal -->
   <div id="guideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="GitHub 檔案結構清單">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title">GitHub Repo 檔名核對清單</h3>
+        <h3 style="margin:0;font-size:16px;">GitHub Repo 檔名核對清單</h3>
         <button id="closeGuideBtn" type="button" class="btn-sm">關閉</button>
       </div>
-      <p style="margin:0;font-size:12px;color:var(--text-subtle);">
-        將所有 HTML 檔放喺 Repo 嘅<strong>最頂層目錄（Root）</strong>，並跟住以下全細楷檔名儲存，首頁連結就會自動打通：
-      </p>
       <ul class="checklist">
-        <li><code>index.html</code><span>呢個工具箱總目錄首頁</span></li>
+        <li><code>index.html</code><span>呢個總目錄首頁</span></li>
+        <li><code>pdf-suite.html</code><span>#41/#42 萬用 PDF 合併・拆分・轉圖</span></li>
+        <li><code>ocr.html</code><span>#43 中英日文字辨識 OCR</span></li>
+        <li><code>p2p-drop.html</code><span>#51 P2P 跨平台極速傳檔</span></li>
+        <li><code>sync-board.html</code><span>#57 多人即時同步塗鴉白板</span></li>
+        <li><code>watermark.html</code><span>證件安全浮水印工具 Pro</span></li>
+        <li><code>photo-compare.html</code><span>相片壓縮與畫質對比</span></li>
         <li><code>qrcode.html</code><span>#81 離線 QR Code 產生與掃描</span></li>
         <li><code>password.html</code><span>#82 高強度密碼／詞組產生器</span></li>
-        <li><code>watermark.html</code><span>證件安全浮水印工具 Pro</span></li>
-        <li><code>photo-compare.html</code><span>相片壓縮與畫質對比工具</span></li>
       </ul>
-      <div class="tip-box">
-        <strong>私隱與離線提示：</strong>點選任何工具右上角嘅星星即可置頂常用項目；置頂偏好同深淺色設定只會儲存喺你呢部手機嘅 <code>localStorage</code>。
-      </div>
     </div>
   </div>
 
@@ -725,134 +268,32 @@
     (function () {
       'use strict';
 
-      /* =====================================================================
-         1. 工具清單資料庫（新增工具時只需喺呢個陣列加一項）
-         ===================================================================== */
       const TOOLS = [
-        {
-          id: 'qrcode',
-          num: '#81',
-          name: '離線 QR Code 產生與掃描',
-          desc: '支援網址、Wi-Fi、WhatsApp、電話及中文 UTF-8，輸出高清 PNG / SVG，並附瀏覽器掃碼與內容檢視。',
-          category: 'security',
-          categoryLabel: '數碼安全',
-          status: 'ready',
-          href: './qrcode.html',
-          file: 'qrcode.html',
-          tone: 'teal',
-          icon: 'qr'
-        },
-        {
-          id: 'password',
-          num: '#82',
-          name: '高強度密碼／詞組產生器',
-          desc: '採用加密級亂數 crypto.getRandomValues()，支援隨機密碼、256 詞易記詞組、PIN 及本地密碼健檢。',
-          category: 'security',
-          categoryLabel: '數碼安全',
-          status: 'ready',
-          href: './password.html',
-          file: 'password.html',
-          tone: 'violet',
-          icon: 'key'
-        },
-        {
-          id: 'watermark',
-          num: 'Pro',
-          name: '證件安全浮水印工具 Pro',
-          desc: '5 合 1 離線私隱防護：自訂浮水印、手指塗黑／打格仔、底面拼 A4、手寫簽名、批量 ZIP 及 EXIF 清零驗證。',
-          category: 'photo',
-          categoryLabel: '私隱圖片',
-          status: 'ready',
-          href: './watermark.html',
-          file: 'watermark.html',
-          tone: 'emerald',
-          icon: 'shield'
-        },
-        {
-          id: 'photo-compare',
-          num: 'Lab',
-          name: '相片壓縮與畫質對比',
-          desc: '比較 6 組解像度與 JPEG 畫質、預估 GAS Base64 上傳負載，並排同步 1× / 4× / 8× / 16× 睇細節。',
-          category: 'photo',
-          categoryLabel: '私隱圖片',
-          status: 'ready',
-          href: './photo-compare.html',
-          file: 'photo-compare.html',
-          tone: 'blue',
-          icon: 'compare'
-        },
-        {
-          id: 'img-to-pdf',
-          num: '#11',
-          name: '多圖轉單一 PDF 合成器',
-          desc: '揀多張收據或文件相，排好次序後純本機打包單一 A4 PDF，方便報銷或交保險 Claim。',
-          category: 'photo',
-          categoryLabel: '私隱圖片',
-          status: 'planned',
-          file: 'img-to-pdf.html',
-          tone: 'amber',
-          icon: 'doc'
-        },
-        {
-          id: 'unit-price',
-          num: '#21',
-          name: '超市格價神器',
-          desc: '輸入容量與買二送一優惠，秒計每 100g / 100ml / 每件實際單價。',
-          category: 'life',
-          categoryLabel: '生活工具',
-          status: 'planned',
-          file: 'unit-price.html',
-          tone: 'amber',
-          icon: 'tag'
-        },
-        {
-          id: 'bill-split',
-          num: '#22',
-          name: '食飯夾錢 AA 計數機',
-          desc: '自動計加一、折扣、唔飲酒或分開計嘅菜式，清楚列出每人應付金額。',
-          category: 'life',
-          categoryLabel: '生活工具',
-          status: 'planned',
-          file: 'bill-split.html',
-          tone: 'amber',
-          icon: 'calc'
-        },
-        {
-          id: 'url-cleaner',
-          num: '#83',
-          name: '追蹤參數網址清理器',
-          desc: '一鍵刪走 fbclid、utm_ 等追蹤碼，還原乾淨短小網址。',
-          category: 'security',
-          categoryLabel: '數碼安全',
-          status: 'planned',
-          file: 'url-cleaner.html',
-          tone: 'amber',
-          icon: 'link'
-        }
+        { id: 'pdf-suite', num: '#41/42', name: '萬用 PDF 工具箱', desc: '合併多份 PDF、重排頁序、旋轉、按範圍拆分，或逐頁轉高清 PNG/JPG 打包 ZIP。', category: 'online', categoryLabel: '連網套件', net: true, status: 'ready', href: './pdf-suite.html', file: 'pdf-suite.html', tone: 'rose', icon: 'doc' },
+        { id: 'ocr', num: '#43', name: '中英日文字辨識 OCR', desc: '支援上傳圖片、貼上截圖與掃描 PDF 抽字，附黑白增強與清除中文多餘空格。', category: 'online', categoryLabel: '連網套件', net: true, status: 'ready', href: './ocr.html', file: 'ocr.html', tone: 'amber', icon: 'ocr' },
+        { id: 'p2p-drop', num: '#51', name: 'P2P 跨平台極速傳檔', desc: 'iPhone ⇄ Windows／Android 掃 QR Code 點對點直傳原圖大檔及即時互傳文字。', category: 'online', categoryLabel: 'WebRTC', net: true, status: 'ready', href: './p2p-drop.html', file: 'p2p-drop.html', tone: 'sky', icon: 'drop' },
+        { id: 'sync-board', num: '#57', name: '多人即時同步塗鴉白板', desc: '開房分享 QR Code 一齊即時落筆畫畫討論，支援白板／黑板底切換與匯出 PNG。', category: 'online', categoryLabel: 'WebRTC', net: true, status: 'ready', href: './sync-board.html', file: 'sync-board.html', tone: 'violet', icon: 'board' },
+        { id: 'watermark', num: 'Pro', name: '證件安全浮水印工具 Pro', desc: '5 合 1 離線私隱防護：自訂自由浮水印、塗黑打格、拼 A4、手寫簽名、批量 ZIP 及洗 EXIF。', category: 'photo', categoryLabel: '私隱圖片', net: false, status: 'ready', href: './watermark.html', file: 'watermark.html', tone: 'emerald', icon: 'shield' },
+        { id: 'photo-compare', num: 'Lab', name: '相片壓縮與畫質對比', desc: '比較 6 組解像度與 JPEG 畫質、預估 GAS Base64 上傳負載，同步 1×/4×/8×/16× 睇細節。', category: 'photo', categoryLabel: '私隱圖片', net: false, status: 'ready', href: './photo-compare.html', file: 'photo-compare.html', tone: 'blue', icon: 'compare' },
+        { id: 'qrcode', num: '#81', name: '離線 QR Code 產生與掃描', desc: '支援網址、Wi-Fi、WhatsApp、電話及中文 UTF-8，輸出高清 PNG / SVG。', category: 'security', categoryLabel: '數碼安全', net: false, status: 'ready', href: './qrcode.html', file: 'qrcode.html', tone: 'teal', icon: 'qr' },
+        { id: 'password', num: '#82', name: '高強度密碼／詞組產生器', desc: '加密級亂數生成隨機密碼、256 詞易記詞組、PIN 及本機密碼健檢。', category: 'security', categoryLabel: '數碼安全', net: false, status: 'ready', href: './password.html', file: 'password.html', tone: 'violet', icon: 'key' },
+        { id: 'unit-price', num: '#21', name: '超市格價神器', desc: '比較大細包裝與買二送一優惠，秒計每 100g / 100ml 實價。', category: 'life', categoryLabel: '生活工具', net: false, status: 'planned', file: 'unit-price.html', tone: 'amber', icon: 'tag' },
+        { id: 'bill-split', num: '#22', name: '食飯夾錢 AA 計數機', desc: '自動計加一、折扣及分開計菜式，清楚列出每人應付金額。', category: 'life', categoryLabel: '生活工具', net: false, status: 'planned', file: 'bill-split.html', tone: 'amber', icon: 'calc' }
       ];
 
       const FILTERS = [
         { id: 'all', label: '全部' },
         { id: 'ready', label: '已就緒' },
         { id: 'pinned', label: '已置頂' },
-        { id: 'security', label: '數碼安全' },
+        { id: 'online', label: '連網增強' },
         { id: 'photo', label: '私隱圖片' },
+        { id: 'security', label: '數碼安全' },
         { id: 'life', label: '生活工具' }
       ];
 
-      /* =====================================================================
-         2. 狀態與 DOM 參照
-         ===================================================================== */
       const PIN_KEY = 'my_tools_hub_pins_v1';
       const THEME_KEY = 'my_tools_hub_theme_v1';
-
-      const state = {
-        filter: 'all',
-        query: '',
-        pins: loadPins(),
-        themeOverride: null
-      };
-
+      const state = { filter: 'all', query: '', pins: loadPins(), themeOverride: null };
       let toastTimer = null;
 
       const dom = {
@@ -879,24 +320,17 @@
         toastBanner: document.getElementById('toastBanner')
       };
 
-      /* =====================================================================
-         3. 安全 DOM 工具（零 innerHTML）
-         ===================================================================== */
       function el(tag, props, children) {
         const node = document.createElement(tag);
         if (props) {
           const keys = Object.keys(props);
           for (let i = 0; i < keys.length; i++) {
-            const k = keys[i];
-            const v = props[k];
+            const k = keys[i]; const v = props[k];
             if (v === null || v === undefined || v === false) continue;
             if (k === 'className') node.className = v;
             else if (k === 'textContent') node.textContent = v;
-            else if (k.startsWith('on') && typeof v === 'function') {
-              node.addEventListener(k.slice(2).toLowerCase(), v);
-            } else {
-              node.setAttribute(k, String(v));
-            }
+            else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+            else node.setAttribute(k, String(v));
           }
         }
         if (Array.isArray(children)) {
@@ -913,93 +347,28 @@
         const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
         if (attrs) {
           const keys = Object.keys(attrs);
-          for (let i = 0; i < keys.length; i++) {
-            node.setAttribute(keys[i], String(attrs[keys[i]]));
-          }
+          for (let i = 0; i < keys.length; i++) node.setAttribute(keys[i], String(attrs[keys[i]]));
         }
-        if (Array.isArray(children)) {
-          for (let i = 0; i < children.length; i++) {
-            if (children[i]) node.appendChild(children[i]);
-          }
-        }
+        if (Array.isArray(children)) for (let i = 0; i < children.length; i++) if (children[i]) node.appendChild(children[i]);
         return node;
       }
 
       function createToolIcon(type) {
-        const common = {
-          width: '22',
-          height: '22',
-          viewBox: '0 0 24 24',
-          fill: 'none',
-          stroke: 'currentColor',
-          'stroke-width': '2',
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
-          'aria-hidden': 'true'
-        };
-        if (type === 'qr') {
-          return svgEl('svg', common, [
-            svgEl('rect', { x: 3, y: 3, width: 7, height: 7, rx: 1 }),
-            svgEl('rect', { x: 14, y: 3, width: 7, height: 7, rx: 1 }),
-            svgEl('rect', { x: 3, y: 14, width: 7, height: 7, rx: 1 }),
-            svgEl('path', { d: 'M14 14h3v3h-3zM20 14v3M14 20h7' })
-          ]);
-        }
-        if (type === 'key') {
-          return svgEl('svg', common, [
-            svgEl('circle', { cx: 8, cy: 15, r: 4 }),
-            svgEl('path', { d: 'M11 12l9-9M16 7l3 3M19 4l2 2' })
-          ]);
-        }
-        if (type === 'shield') {
-          return svgEl('svg', common, [
-            svgEl('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }),
-            svgEl('path', { d: 'M9 12l2 2 4-4' })
-          ]);
-        }
-        if (type === 'compare') {
-          return svgEl('svg', common, [
-            svgEl('rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }),
-            svgEl('line', { x1: 12, y1: 4, x2: 12, y2: 20 }),
-            svgEl('path', { d: 'M8 14l1.5-2L11 14' })
-          ]);
-        }
-        if (type === 'doc') {
-          return svgEl('svg', common, [
-            svgEl('path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }),
-            svgEl('polyline', { points: '14 2 14 8 20 8' })
-          ]);
-        }
-        if (type === 'tag') {
-          return svgEl('svg', common, [
-            svgEl('path', { d: 'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z' }),
-            svgEl('circle', { cx: 7, cy: 7, r: 1.5, fill: 'currentColor', stroke: 'none' })
-          ]);
-        }
-        if (type === 'calc') {
-          return svgEl('svg', common, [
-            svgEl('rect', { x: 4, y: 2, width: 16, height: 20, rx: 2 }),
-            svgEl('line', { x1: 8, y1: 6, x2: 16, y2: 6 }),
-            svgEl('path', { d: 'M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01' })
-          ]);
-        }
-        return svgEl('svg', common, [
-          svgEl('path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }),
-          svgEl('path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' })
-        ]);
+        const c = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+        if (type === 'qr') return svgEl('svg', c, [svgEl('rect', { x: 3, y: 3, width: 7, height: 7, rx: 1 }), svgEl('rect', { x: 14, y: 3, width: 7, height: 7, rx: 1 }), svgEl('rect', { x: 3, y: 14, width: 7, height: 7, rx: 1 }), svgEl('path', { d: 'M14 14h3v3h-3zM20 14v3M14 20h7' })]);
+        if (type === 'key') return svgEl('svg', c, [svgEl('circle', { cx: 8, cy: 15, r: 4 }), svgEl('path', { d: 'M11 12l9-9M16 7l3 3M19 4l2 2' })]);
+        if (type === 'shield') return svgEl('svg', c, [svgEl('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }), svgEl('path', { d: 'M9 12l2 2 4-4' })]);
+        if (type === 'compare') return svgEl('svg', c, [svgEl('rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }), svgEl('line', { x1: 12, y1: 4, x2: 12, y2: 20 })]);
+        if (type === 'doc') return svgEl('svg', c, [svgEl('path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }), svgEl('polyline', { points: '14 2 14 8 20 8' })]);
+        if (type === 'ocr') return svgEl('svg', c, [svgEl('path', { d: 'M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2' }), svgEl('line', { x1: 7, y1: 12, x2: 17, y2: 12 })]);
+        if (type === 'drop') return svgEl('svg', c, [svgEl('path', { d: 'M12 3v12M8 7l4-4 4 4' }), svgEl('path', { d: 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2' })]);
+        if (type === 'board') return svgEl('svg', c, [svgEl('path', { d: 'M12 20h9' }), svgEl('path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z' })]);
+        if (type === 'tag') return svgEl('svg', c, [svgEl('path', { d: 'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z' })]);
+        return svgEl('svg', c, [svgEl('rect', { x: 4, y: 2, width: 16, height: 20, rx: 2 }), svgEl('line', { x1: 8, y1: 6, x2: 16, y2: 6 })]);
       }
 
       function createStarIcon(filled) {
-        return svgEl('svg', {
-          width: '15',
-          height: '15',
-          viewBox: '0 0 24 24',
-          fill: filled ? 'currentColor' : 'none',
-          stroke: 'currentColor',
-          'stroke-width': '2',
-          'stroke-linejoin': 'round',
-          'aria-hidden': 'true'
-        }, [
+        return svgEl('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: filled ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [
           svgEl('polygon', { points: '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2' })
         ]);
       }
@@ -1008,120 +377,54 @@
         dom.toastBanner.textContent = text;
         dom.toastBanner.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-          dom.toastBanner.classList.remove('show');
-        }, 1800);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 1800);
       }
 
-      /* =====================================================================
-         4. 置頂紀錄（localStorage）與深淺色主題
-         ===================================================================== */
       function loadPins() {
         try {
           const raw = localStorage.getItem(PIN_KEY);
-          if (!raw) return ['qrcode', 'password'];
+          if (!raw) return ['pdf-suite', 'p2p-drop', 'watermark'];
           const parsed = JSON.parse(raw);
           return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-          return ['qrcode', 'password'];
-        }
-      }
-
-      function savePins() {
-        try {
-          localStorage.setItem(PIN_KEY, JSON.stringify(state.pins));
-        } catch (_) { /* 忽略儲存限制 */ }
+        } catch (_) { return ['pdf-suite', 'p2p-drop', 'watermark']; }
       }
 
       function togglePin(id) {
         const idx = state.pins.indexOf(id);
-        if (idx === -1) {
-          state.pins.push(id);
-          showToast('已加入常用置頂');
-        } else {
-          state.pins.splice(idx, 1);
-          showToast('已取消置頂');
-        }
-        savePins();
+        if (idx === -1) { state.pins.push(id); showToast('已加入常用置頂'); }
+        else { state.pins.splice(idx, 1); showToast('已取消置頂'); }
+        try { localStorage.setItem(PIN_KEY, JSON.stringify(state.pins)); } catch (_) {}
         renderAll();
       }
 
-      function applyTheme(isDark) {
-        document.documentElement.classList.toggle('dark', isDark);
-        dom.iconMoon.classList.toggle('hidden', isDark);
-        dom.iconSun.classList.toggle('hidden', !isDark);
-        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#0f766e');
-      }
-
-      function initTheme() {
-        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-        let saved = null;
-        try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
-        if (saved === 'dark' || saved === 'light') {
-          state.themeOverride = saved;
-          applyTheme(saved === 'dark');
-        } else {
-          applyTheme(media ? media.matches : false);
-        }
-        if (media && media.addEventListener) {
-          media.addEventListener('change', function (e) {
-            if (!state.themeOverride) applyTheme(e.matches);
-          });
-        }
-        dom.themeToggleBtn.addEventListener('click', function () {
-          const nextDark = !document.documentElement.classList.contains('dark');
-          state.themeOverride = nextDark ? 'dark' : 'light';
-          applyTheme(nextDark);
-          try { localStorage.setItem(THEME_KEY, state.themeOverride); } catch (_) {}
-        });
-      }
-
-      /* =====================================================================
-         5. 渲染工具卡片與篩選器
-         ===================================================================== */
       function matchesTool(tool) {
         const f = state.filter;
         if (f === 'ready' && tool.status !== 'ready') return false;
         if (f === 'pinned' && state.pins.indexOf(tool.id) === -1) return false;
         if (f !== 'all' && f !== 'ready' && f !== 'pinned' && tool.category !== f) return false;
-
         const q = state.query.trim().toLowerCase();
         if (!q) return true;
-        const haystack = [tool.num, tool.name, tool.desc, tool.categoryLabel, tool.file].join(' ').toLowerCase();
-        return haystack.indexOf(q) !== -1;
+        return [tool.num, tool.name, tool.desc, tool.categoryLabel, tool.file].join(' ').toLowerCase().indexOf(q) !== -1;
       }
 
       function buildToolCard(tool) {
         const isReady = tool.status === 'ready';
         const isPinned = state.pins.indexOf(tool.id) !== -1;
-
         const pinBtn = isReady ? el('button', {
-          type: 'button',
-          className: 'pin-btn' + (isPinned ? ' pinned' : ''),
-          'aria-label': isPinned ? '取消置頂 ' + tool.name : '置頂 ' + tool.name,
-          title: isPinned ? '取消置頂' : '加入置頂',
-          onClick: function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            togglePin(tool.id);
-          }
+          type: 'button', className: 'pin-btn' + (isPinned ? ' pinned' : ''),
+          'aria-label': isPinned ? '取消置頂' : '置頂',
+          onClick: function (e) { e.preventDefault(); e.stopPropagation(); togglePin(tool.id); }
         }, [createStarIcon(isPinned)]) : null;
 
-        const tag = isReady ? 'a' : 'div';
-        const props = {
-          className: 'tool-card ' + (isReady ? 'is-ready' : 'is-planned')
-        };
+        const props = { className: 'tool-card ' + (isReady ? 'is-ready' : 'is-planned') };
         if (isReady) props.href = tool.href;
 
-        return el(tag, props, [
+        return el(isReady ? 'a' : 'div', props, [
           el('div', { className: 'tool-card-top' }, [
             el('div', { className: 'tool-icon tone-' + tool.tone }, [createToolIcon(tool.icon)]),
             el('div', { className: 'tool-card-right' }, [
               el('span', { className: 'badge tabular', textContent: tool.num }),
-              el('span', {
-                className: 'badge ' + (isReady ? 'badge-ready' : 'badge-planned'),
-                textContent: isReady ? '已就緒' : '計劃中'
-              }),
+              el('span', { className: 'badge ' + (isReady ? (tool.net ? 'badge-net' : 'badge-offline') : 'badge-planned'), textContent: isReady ? (tool.net ? '連網' : '離線') : '計劃中' }),
               pinBtn
             ])
           ]),
@@ -1131,49 +434,28 @@
           ]),
           el('div', { className: 'tool-footer' }, [
             el('span', { className: 'tool-file', textContent: tool.file }),
-            isReady
-              ? el('span', { className: 'tool-open-link', textContent: '開啟工具 →' })
-              : el('span', { textContent: tool.categoryLabel })
+            isReady ? el('span', { className: 'tool-open-link', textContent: '開啟 →' }) : el('span', { textContent: tool.categoryLabel })
           ])
         ]);
       }
 
-      function renderFilters() {
-        const nodes = FILTERS.map(function (f) {
-          return el('button', {
-            type: 'button',
-            role: 'tab',
-            'aria-selected': state.filter === f.id ? 'true' : 'false',
-            className: 'filter-chip' + (state.filter === f.id ? ' active' : ''),
-            textContent: f.label,
-            onClick: function () {
-              state.filter = f.id;
-              renderAll();
-            }
-          });
-        });
-        dom.filterRow.replaceChildren.apply(dom.filterRow, nodes);
-      }
-
       function renderAll() {
-        renderFilters();
+        dom.filterRow.replaceChildren.apply(dom.filterRow, FILTERS.map(function (f) {
+          return el('button', {
+            type: 'button', role: 'tab', 'aria-selected': state.filter === f.id ? 'true' : 'false',
+            className: 'filter-chip' + (state.filter === f.id ? ' active' : ''), textContent: f.label,
+            onClick: function () { state.filter = f.id; renderAll(); }
+          });
+        }));
 
         const filtered = TOOLS.filter(matchesTool);
-        const showPinnedSeparately = state.filter === 'all' && !state.query.trim();
-
-        const pinned = [];
-        const ready = [];
-        const planned = [];
-
+        const showPinned = state.filter === 'all' && !state.query.trim();
+        const pinned = [], ready = [], planned = [];
         for (let i = 0; i < filtered.length; i++) {
           const t = filtered[i];
-          if (t.status === 'planned') {
-            planned.push(t);
-          } else if (showPinnedSeparately && state.pins.indexOf(t.id) !== -1) {
-            pinned.push(t);
-          } else {
-            ready.push(t);
-          }
+          if (t.status === 'planned') planned.push(t);
+          else if (showPinned && state.pins.indexOf(t.id) !== -1) pinned.push(t);
+          else ready.push(t);
         }
 
         dom.pinnedSection.classList.toggle('hidden', pinned.length === 0);
@@ -1191,34 +473,31 @@
         dom.emptyResults.classList.toggle('hidden', filtered.length > 0);
       }
 
-      /* =====================================================================
-         6. 事件綁定
-         ===================================================================== */
-      dom.searchInput.addEventListener('input', function () {
-        state.query = dom.searchInput.value;
-        dom.clearSearchBtn.classList.toggle('hidden', !state.query);
-        renderAll();
-      });
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark);
+        dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#0f766e');
+      }
+      function initTheme() {
+        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+        if (saved === 'dark' || saved === 'light') { state.themeOverride = saved; applyTheme(saved === 'dark'); }
+        else applyTheme(media ? media.matches : false);
+        if (media && media.addEventListener) media.addEventListener('change', function (e) { if (!state.themeOverride) applyTheme(e.matches); });
+        dom.themeToggleBtn.addEventListener('click', function () {
+          const next = !document.documentElement.classList.contains('dark');
+          state.themeOverride = next ? 'dark' : 'light'; applyTheme(next);
+          try { localStorage.setItem(THEME_KEY, state.themeOverride); } catch (_) {}
+        });
+      }
 
-      dom.clearSearchBtn.addEventListener('click', function () {
-        state.query = '';
-        dom.searchInput.value = '';
-        dom.clearSearchBtn.classList.add('hidden');
-        dom.searchInput.focus();
-        renderAll();
-      });
-
-      dom.guideBtn.addEventListener('click', function () {
-        dom.guideModal.classList.remove('hidden');
-      });
-
-      dom.closeGuideBtn.addEventListener('click', function () {
-        dom.guideModal.classList.add('hidden');
-      });
-
-      dom.guideModal.addEventListener('click', function (e) {
-        if (e.target === dom.guideModal) dom.guideModal.classList.add('hidden');
-      });
+      dom.searchInput.addEventListener('input', function () { state.query = this.value; dom.clearSearchBtn.classList.toggle('hidden', !state.query); renderAll(); });
+      dom.clearSearchBtn.addEventListener('click', function () { state.query = ''; dom.searchInput.value = ''; dom.clearSearchBtn.classList.add('hidden'); renderAll(); });
+      dom.guideBtn.addEventListener('click', function () { dom.guideModal.classList.remove('hidden'); });
+      dom.closeGuideBtn.addEventListener('click', function () { dom.guideModal.classList.add('hidden'); });
+      dom.guideModal.addEventListener('click', function (e) { if (e.target === dom.guideModal) dom.guideModal.classList.add('hidden'); });
 
       initTheme();
       renderAll();
