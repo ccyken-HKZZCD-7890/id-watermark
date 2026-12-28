@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="分享畫面後，對方可直接喺畫面上畫紅圈同步提示位置，遙距教長輩用電腦或手機超方便。">
+  <meta name="theme-color" content="#e11d48" id="metaThemeColor">
+  <title>即時屏幕標註（遙距教長輩）</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --bg: #f4f4f5; --surface: #ffffff; --surface-soft: #fafafa; --surface-muted: #f4f4f5;
+      --border: #e4e4e7; --border-strong: #d4d4d8; --text: #18181b; --text-muted: #52525b; --text-subtle: #71717a;
+      --accent: #e11d48; --accent-soft: #fff1f2; --accent-border: #fecdd3; --accent-text: #be123c;
+      --ok-soft: #ecfdf5; --ok-text: #047857; --primary: #18181b; --primary-text: #ffffff;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --header-bg: rgba(255,255,255,0.92); color-scheme: light;
+    }
+    html.dark {
+      --bg: #09090b; --surface: #18181b; --surface-soft: #131316; --surface-muted: #27272a;
+      --border: #27272a; --border-strong: #3f3f46; --text: #f4f4f5; --text-muted: #d4d4d8; --text-subtle: #a1a1aa;
+      --accent: #fb7185; --accent-soft: rgba(244,63,94,0.14); --accent-border: rgba(244,63,94,0.34); --accent-text: #fda4af;
+      --ok-soft: rgba(16,185,129,0.14); --ok-text: #6ee7b7; --primary: #f4f4f5; --primary-text: #09090b;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.35); --header-bg: rgba(24,24,27,0.92); color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", system-ui, sans-serif; font-size: 14px; line-height: 1.45; }
+    button, input, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    svg { display: block; flex-shrink: 0; } .hidden { display: none !important; }
+    .header { position: sticky; top: 0; z-index: 30; background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+    .header-inner { max-width: 900px; margin: 0 auto; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+    .title { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .container { max-width: 900px; margin: 0 auto; padding: 12px 12px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn { min-height: 40px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .stage { position: relative; width: 100%; background: #09090b; border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; }
+    .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .stage canvas { touch-action: none; cursor: crosshair; }
+    .qr-box { padding: 8px; background: #fff; border-radius: 12px; border: 1px solid var(--border); margin: 0 auto; }
+    .qr-box canvas { display: block; width: 140px; height: 140px; image-rendering: pixelated; }
+    .code-big { font-family: ui-monospace, monospace; font-size: 24px; font-weight: 800; letter-spacing: 0.14em; color: var(--accent-text); text-align: center; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--ok-soft); color: var(--ok-text); }
+    .input { border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-soft); padding: 8px 10px; width: 132px; text-align: center; font-family: ui-monospace, monospace; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+    .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 60; padding: 10px 16px; border-radius: 12px; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+    html.dark .toast { background: #f4f4f5; color: #09090b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">即時屏幕標註</h1>
+          <p class="subtitle">WebRTC 共享畫面＋手指紅筆同步圈出掣位</p>
+        </div>
+      </div>
+      <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色／淺色模式">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="roleCard" class="card">
+      <strong style="font-size:15px;">選擇角色</strong>
+      <div class="row">
+        <button id="shareRoleBtn" type="button" class="btn btn-accent" style="flex:1;">我要「分享畫面」（被教端）</button>
+        <button id="helperRoleBtn" type="button" class="btn btn-primary" style="flex:1;">我要「畫紅圈教學」（教學端）</button>
+      </div>
+    </section>
+
+    <section id="workCard" class="card hidden">
+      <div class="row">
+        <strong id="roleTitle">—</strong>
+        <span id="statusBadge" class="badge">等待連線</span>
+      </div>
+      <div id="helperJoinRow" class="row hidden" style="justify-content:flex-start;">
+        <input id="joinInput" type="text" maxlength="6" class="input" placeholder="對方房號">
+        <button id="joinBtn" type="button" class="btn btn-accent">連接觀看</button>
+      </div>
+      <div id="sharePairRow" class="hidden" style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+        <button id="startScreenBtn" type="button" class="btn btn-accent">開啟屏幕分享（或後鏡）</button>
+        <div class="qr-box"><canvas id="qrCanvas" width="140" height="140"></canvas></div>
+        <div id="codeLabel" class="code-big">------</div>
+      </div>
+      <div class="stage">
+        <video id="videoEl" playsinline autoplay muted></video>
+        <canvas id="overlayCanvas" width="1280" height="720"></canvas>
+      </div>
+      <div class="row">
+        <span style="font-size:12px;color:var(--text-subtle);">直接用手指或滑鼠喺上面畫紅圈，對方畫面會即時見到。</span>
+        <button id="clearInkBtn" type="button" class="btn">清除紅圈</button>
+      </div>
+    </section>
+  </main>
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const PREFIX = 'hkt-ptr-';
+      const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const state = { peer: null, conn: null, stream: null, drawing: false, lastPt: null, code: '' };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'), iconMoon: document.getElementById('iconMoon'), iconSun: document.getElementById('iconSun'), metaThemeColor: document.getElementById('metaThemeColor'),
+        roleCard: document.getElementById('roleCard'), shareRoleBtn: document.getElementById('shareRoleBtn'), helperRoleBtn: document.getElementById('helperRoleBtn'),
+        workCard: document.getElementById('workCard'), roleTitle: document.getElementById('roleTitle'), statusBadge: document.getElementById('statusBadge'),
+        helperJoinRow: document.getElementById('helperJoinRow'), joinInput: document.getElementById('joinInput'), joinBtn: document.getElementById('joinBtn'),
+        sharePairRow: document.getElementById('sharePairRow'), startScreenBtn: document.getElementById('startScreenBtn'), qrCanvas: document.getElementById('qrCanvas'), codeLabel: document.getElementById('codeLabel'),
+        videoEl: document.getElementById('videoEl'), overlayCanvas: document.getElementById('overlayCanvas'), clearInkBtn: document.getElementById('clearInkBtn'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+      const ctx = dom.overlayCanvas.getContext('2d');
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+
+      function showToast(msg) {
+        dom.toastBanner.textContent = msg; dom.toastBanner.className = 'toast show';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 2000);
+      }
+      function genCode() {
+        const a = new Uint8Array(6); crypto.getRandomValues(a);
+        let s = ''; for (let i = 0; i < 6; i++) s += CHARS.charAt(a[i] % CHARS.length);
+        return s;
+      }
+      function drawQr(text) {
+        const c = dom.qrCanvas, qctx = c.getContext('2d');
+        qctx.fillStyle = '#fff'; qctx.fillRect(0, 0, c.width, c.height);
+        if (typeof window.qrcode !== 'function') return;
+        const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+        const cnt = qr.getModuleCount(), cell = Math.floor(c.width / (cnt + 4)), off = Math.floor((c.width - cell * cnt) / 2);
+        qctx.fillStyle = '#111827';
+        for (let r = 0; r < cnt; r++) for (let col = 0; col < cnt; col++) if (qr.isDark(r, col)) qctx.fillRect(off + col * cell, off + r * cell, cell, cell);
+      }
+      function drawSeg(a, b) {
+        ctx.beginPath();
+        ctx.moveTo(a[0] * 1280, a[1] * 720);
+        ctx.lineTo(b[0] * 1280, b[1] * 720);
+        ctx.stroke();
+      }
+      function clearInk() { ctx.clearRect(0, 0, 1280, 720); }
+      function getPt(e) {
+        const r = dom.overlayCanvas.getBoundingClientRect();
+        return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+      }
+      dom.overlayCanvas.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); state.drawing = true; state.lastPt = getPt(e);
+      });
+      dom.overlayCanvas.addEventListener('pointermove', function (e) {
+        if (!state.drawing) return; e.preventDefault();
+        const pt = getPt(e); drawSeg(state.lastPt, pt);
+        if (state.conn && state.conn.open) state.conn.send({ type: 'seg', a: state.lastPt, b: pt });
+        state.lastPt = pt;
+      });
+      window.addEventListener('pointerup', function () { state.drawing = false; });
+      dom.clearInkBtn.addEventListener('click', function () {
+        clearInk();
+        if (state.conn && state.conn.open) state.conn.send({ type: 'clear' });
+      });
+
+      function bindConn(conn) {
+        state.conn = conn;
+        conn.on('open', function () { dom.statusBadge.textContent = '已連線 ✓'; showToast('已成功配對！'); });
+        conn.on('data', function (d) {
+          if (d && d.type === 'seg') drawSeg(d.a, d.b);
+          else if (d && d.type === 'clear') clearInk();
+        });
+      }
+
+      dom.shareRoleBtn.addEventListener('click', function () {
+        dom.roleCard.classList.add('hidden'); dom.workCard.classList.remove('hidden');
+        dom.sharePairRow.classList.remove('hidden'); dom.roleTitle.textContent = '被教端（分享畫面）';
+        state.code = genCode(); dom.codeLabel.textContent = state.code;
+        drawQr(location.origin + location.pathname + '?room=' + state.code);
+        state.peer = new window.Peer(PREFIX + state.code, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+        state.peer.on('connection', function (conn) {
+          bindConn(conn);
+          if (state.stream) state.peer.call(conn.peer, state.stream);
+        });
+      });
+
+      dom.startScreenBtn.addEventListener('click', async function () {
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+            state.stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          } else {
+            state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+          }
+          dom.videoEl.srcObject = state.stream;
+          if (state.conn && state.peer) state.peer.call(state.conn.peer, state.stream);
+        } catch (_) { showToast('未能開啟屏幕分享'); }
+      });
+
+      function openHelper(autoCode) {
+        dom.roleCard.classList.add('hidden'); dom.workCard.classList.remove('hidden');
+        dom.helperJoinRow.classList.remove('hidden'); dom.roleTitle.textContent = '教學端（畫紅圈標註）';
+        if (autoCode) dom.joinInput.value = autoCode;
+        state.peer = new window.Peer(undefined, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+        state.peer.on('call', function (call) {
+          call.answer();
+          call.on('stream', function (s) { dom.videoEl.srcObject = s; });
+        });
+        state.peer.on('open', function () {
+          if (autoCode) bindConn(state.peer.connect(PREFIX + autoCode, { reliable: true }));
+        });
+      }
+      dom.helperRoleBtn.addEventListener('click', function () { openHelper(''); });
+      dom.joinBtn.addEventListener('click', function () {
+        const c = dom.joinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (state.peer && c.length >= 4) bindConn(state.peer.connect(PREFIX + c, { reliable: true }));
+      });
+
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark); dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#e11d48');
+      }
+      let saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+      applyTheme(saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+      dom.themeToggleBtn.addEventListener('click', function () {
+        const next = !document.documentElement.classList.contains('dark'); applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); } catch (_) {}
+      });
+      const rm = new URLSearchParams(location.search).get('room');
+      if (rm) openHelper(rm.toUpperCase());
+    })();
+  </script>
+</body>
+</html>
