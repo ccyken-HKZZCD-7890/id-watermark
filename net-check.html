@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="一開即查公網 IPv4/IPv6、ISP 營運商、邊緣節點延遲、簡易測速與 Cloudflare/Google DoH DNS 對照。">
+  <meta name="description" content="一鍵全面體檢：公網 IPv4/IPv6、VPN/私密轉送偵測、連續10次Ping抖動掉包圖、上下行測速、Bufferbloat負載延遲、DoH DNS對照、A/B快照對比與自動斷症。">
   <meta name="theme-color" content="#0891b2" id="metaThemeColor">
-  <title>IP・DNS・網速異常速查（#94）</title>
+  <title>IP・DNS・網速異常速查 v2（#94）</title>
   <style>
     /* =====================================================================
-       #94 IP / DNS / 網速異常速查頁 — 純內置 CSS（零外部依賴套件）
+       #94 IP・DNS・網速異常速查 v2 — 純內置 CSS（零外部依賴套件）
        ===================================================================== */
     :root {
       --bg: #f4f4f5;
@@ -21,6 +21,7 @@
       --text-muted: #52525b;
       --text-subtle: #71717a;
       --accent: #0891b2;
+      --accent-hover: #0e7490;
       --accent-soft: #ecfeff;
       --accent-border: #a5f3fc;
       --accent-text: #0e7490;
@@ -39,7 +40,7 @@
       --primary: #18181b;
       --primary-text: #ffffff;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-      --header-bg: rgba(255, 255, 255, 0.9);
+      --header-bg: rgba(255, 255, 255, 0.92);
       color-scheme: light;
     }
 
@@ -54,25 +55,26 @@
       --text-muted: #d4d4d8;
       --text-subtle: #a1a1aa;
       --accent: #22d3ee;
+      --accent-hover: #06b6d4;
       --accent-soft: rgba(34, 211, 238, 0.14);
-      --accent-border: rgba(34, 211, 238, 0.32);
+      --accent-border: rgba(34, 211, 238, 0.34);
       --accent-text: #67e8f9;
       --ok: #10b981;
       --ok-soft: rgba(16, 185, 129, 0.14);
-      --ok-border: rgba(16, 185, 129, 0.32);
+      --ok-border: rgba(16, 185, 129, 0.34);
       --ok-text: #6ee7b7;
       --warn: #fbbf24;
       --warn-soft: rgba(245, 158, 11, 0.14);
-      --warn-border: rgba(245, 158, 11, 0.32);
+      --warn-border: rgba(245, 158, 11, 0.34);
       --warn-text: #fcd34d;
       --danger: #f87171;
       --danger-soft: rgba(239, 68, 68, 0.14);
-      --danger-border: rgba(239, 68, 68, 0.32);
+      --danger-border: rgba(239, 68, 68, 0.34);
       --danger-text: #fca5a5;
       --primary: #f4f4f5;
       --primary-text: #09090b;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --header-bg: rgba(24, 24, 27, 0.9);
+      --header-bg: rgba(24, 24, 27, 0.92);
       color-scheme: dark;
     }
 
@@ -106,7 +108,7 @@
       border-bottom: 1px solid var(--border);
     }
     .header-inner {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
       padding: 9px 12px;
       display: flex;
@@ -131,7 +133,7 @@
     .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .container {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
       padding: 12px 12px max(28px, env(safe-area-inset-bottom));
       display: flex;
@@ -147,8 +149,9 @@
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
+    .card-title { margin: 0; font-size: 14.5px; font-weight: 700; }
 
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
     .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -166,11 +169,29 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: opacity 0.15s, background 0.15s;
     }
-    .btn-accent { background: var(--accent); border-color: var(--accent); color: #042f2e; font-weight: 700; }
-    html:not(.dark) .btn-accent { color: #ffffff; }
-    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+    .btn:active { opacity: 0.85; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 700; }
+    html.dark .btn-accent { color: #042f2e; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); font-weight: 700; }
+    .btn-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-text); }
     .btn-sm { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 11.5px; }
+    .btn-xs { min-height: 26px; padding: 0 8px; border-radius: 7px; font-size: 11px; }
+
+    .hero-btn {
+      width: 100%;
+      min-height: 50px;
+      font-size: 15px;
+      border-radius: 13px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+    .hero-btn.is-running {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
 
     .badge {
       display: inline-flex;
@@ -189,85 +210,8 @@
     .badge-err { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-text); }
     .badge-accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
 
-    .ip-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-    @media (min-width: 640px) { .ip-grid { grid-template-columns: repeat(2, 1fr); } }
-
-    .stat-box {
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      padding: 11px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .stat-label { font-size: 11px; font-weight: 600; color: var(--text-subtle); }
-    .ip-value { font-size: 15px; font-weight: 700; word-break: break-all; line-height: 1.3; }
-
-    .kv-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    @media (min-width: 680px) { .kv-grid { grid-template-columns: repeat(4, 1fr); } }
-    .kv-val { font-size: 13px; font-weight: 700; word-break: break-word; }
-
-    .ping-list { display: flex; flex-direction: column; gap: 8px; }
-    .ping-row {
-      padding: 10px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .ping-bar-track {
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--surface-muted);
-      overflow: hidden;
-    }
-    .ping-bar-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-
-    .speed-box {
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px dashed var(--accent-border);
-      background: var(--accent-soft);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .speed-num { font-size: 22px; font-weight: 800; color: var(--accent-text); }
-
-    .dns-form { display: flex; flex-wrap: wrap; gap: 8px; }
-    .input, .select {
-      min-height: 40px;
-      padding: 0 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface-soft);
-      font-size: 13.5px;
-      outline: none;
-    }
-    .input:focus, .select:focus { border-color: var(--accent); }
-    .domain-input { flex: 1; min-width: 180px; }
-
     .chip {
-      min-height: 30px;
+      min-height: 31px;
       padding: 0 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -276,22 +220,234 @@
       font-size: 11.5px;
       font-weight: 600;
     }
-
-    .dns-compare {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
     }
-    @media (min-width: 680px) { .dns-compare { grid-template-columns: repeat(2, 1fr); } }
+    html.dark .chip.active { color: #042f2e; }
 
+    /* 6 步進度指示 */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 640px) { .steps-grid { grid-template-columns: repeat(6, 1fr); } }
+    .step-pill {
+      padding: 5px 6px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .step-pill.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+    .step-pill.is-done {
+      border-color: var(--ok-border);
+      background: var(--ok-soft);
+      color: var(--ok-text);
+    }
+    .step-pill.is-err {
+      border-color: var(--danger-border);
+      background: var(--danger-soft);
+      color: var(--danger-text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    /* 結論卡 */
+    .verdict-card {
+      border-width: 1.5px;
+    }
+    .verdict-card.tone-ok { border-color: var(--ok-border); background: var(--ok-soft); }
+    .verdict-card.tone-warn { border-color: var(--warn-border); background: var(--warn-soft); }
+    .verdict-card.tone-err { border-color: var(--danger-border); background: var(--danger-soft); }
+    .verdict-headline { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.35; }
+    .verdict-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .verdict-item {
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+    .verdict-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    /* 數據框與網格 */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    @media (min-width: 600px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 680px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .stat-box {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .stat-label { font-size: 11px; font-weight: 600; color: var(--text-subtle); }
+    .stat-val { font-size: 13.5px; font-weight: 700; word-break: break-word; line-height: 1.3; }
+    .stat-big { font-size: 20px; font-weight: 800; line-height: 1.2; }
+    .speed-big { font-size: 22px; font-weight: 800; color: var(--accent-text); line-height: 1.2; }
+
+    .vpn-box {
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .vpn-box.is-warn { border-color: var(--warn-border); background: var(--warn-soft); }
+    .vpn-box.is-ok { border-color: var(--ok-border); background: var(--ok-soft); }
+    .vpn-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    /* SVG 波動圖 */
+    .chart-wrap {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 8px 10px 6px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .chart-wrap svg { width: 100%; height: auto; max-height: 130px; }
+    .chart-empty { font-size: 12px; color: var(--text-subtle); padding: 18px 0; text-align: center; }
+
+    /* 節點延遲列 */
+    .ping-list { display: flex; flex-direction: column; gap: 7px; }
+    .ping-row {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ping-bar-track { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
+    .ping-bar-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.2s ease; }
+
+    /* 負載延遲盒 */
+    .bb-box {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--accent-border);
+      background: var(--accent-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 快照對比表 */
+    .input, .select {
+      min-height: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      font-size: 13px;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+    .snap-table-wrap { width: 100%; overflow-x: auto; }
+    .snap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .snap-table th, .snap-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    .snap-table th {
+      font-size: 11px;
+      color: var(--text-subtle);
+      font-weight: 700;
+      background: var(--surface-soft);
+    }
+    .diff-good { color: var(--ok-text); font-weight: 700; }
+    .diff-bad { color: var(--danger-text); font-weight: 700; }
+    .diff-neutral { color: var(--text-muted); font-weight: 600; }
+
+    .snap-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    /* DNS */
+    .dns-form { display: flex; flex-wrap: wrap; gap: 7px; }
+    .domain-input { flex: 1; min-width: 170px; }
     .dns-panel {
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface-soft);
-      padding: 11px 12px;
+      padding: 10px 11px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
     .record-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
     .record-item {
@@ -307,22 +463,48 @@
       gap: 8px;
     }
 
-    .notice {
-      padding: 9px 11px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .notice-warn { background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn-text); }
+    .notice { padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; }
     .notice-ok { background: var(--ok-soft); border: 1px solid var(--ok-border); color: var(--ok-text); }
+    .notice-warn { background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn-text); }
 
-    .footer { text-align: center; font-size: 11px; color: var(--text-subtle); padding: 4px 8px; line-height: 1.5; }
+    /* iOS 折疊清單 */
+    .collapse-head {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+    .checklist {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-subtle);
+      padding: 4px 8px;
+      line-height: 1.55;
+    }
+
     .toast {
       position: fixed;
       left: 50%;
       bottom: max(18px, env(safe-area-inset-bottom));
       transform: translate(-50%, 16px);
       z-index: 70;
+      max-width: calc(100% - 24px);
       padding: 10px 16px;
       border-radius: 12px;
       background: #18181b;
@@ -335,8 +517,8 @@
     }
     html.dark .toast { background: #f4f4f5; color: #09090b; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
-    .toast.success { background: #047857 !important; color: #fff !important; }
-    .toast.error { background: #dc2626 !important; color: #fff !important; }
+    .toast.success { background: #047857 !important; color: #ffffff !important; }
+    .toast.error { background: #dc2626 !important; color: #ffffff !important; }
   </style>
 </head>
 <body>
@@ -350,8 +532,8 @@
           </svg>
         </a>
         <div style="min-width:0;">
-          <h1 class="title">IP・DNS・網速異常速查</h1>
-          <p class="subtitle">#94 · 公網 IPv4/IPv6 · ISP 路線 · DoH DNS 對照</p>
+          <h1 class="title">IP・DNS・網速異常速查 v2</h1>
+          <p class="subtitle">#94 · 一鍵全自動斷症（VPN / 抖動 / 上下行 / Bufferbloat）</p>
         </div>
       </div>
       <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色或淺色模式">
@@ -367,89 +549,256 @@
   </header>
 
   <main class="container">
-    <!-- 頂部控制列 -->
+    <!-- 頂部：一鍵全面體檢控制台 -->
     <section class="card">
       <div class="row">
         <div class="group">
-          <span id="onlineStatusBadge" class="badge">檢查狀態…</span>
+          <span id="onlineBadge" class="badge">檢查狀態…</span>
           <span id="connHintBadge" class="badge hidden">—</span>
         </div>
-        <div class="group">
-          <span id="lastCheckLabel" style="font-size:11px;color:var(--text-subtle);" class="tabular">—</span>
-          <button id="recheckAllBtn" type="button" class="btn btn-accent">重新全面檢測</button>
+        <span id="lastCheckLabel" class="tabular" style="font-size:11px;color:var(--text-subtle);">尚未執行全面體檢</span>
+      </div>
+
+      <div class="row">
+        <span style="font-size:12px;font-weight:600;color:var(--text-muted);">測速流量檔位：</span>
+        <div class="group" id="sizeChips" role="group" aria-label="測速流量設定">
+          <button type="button" class="chip size-chip" data-mode="lite">省流（2MB↓ + 0.5MB↑）</button>
+          <button type="button" class="chip size-chip active" data-mode="std">標準（10MB↓ + 1MB↑）</button>
+          <button type="button" class="chip size-chip" data-mode="pro">進階（25MB↓ + 2MB↑）</button>
         </div>
+      </div>
+
+      <button id="runAllBtn" type="button" class="btn btn-accent hero-btn">
+        <span id="runAllLabel">一鍵全面體檢（自動查晒 6 項）</span>
+      </button>
+
+      <div class="steps-grid" id="stepsGrid">
+        <div class="step-pill" data-step="ip">1. IP / VPN</div>
+        <div class="step-pill" data-step="stab">2. 抖動掉包</div>
+        <div class="step-pill" data-step="ping">3. 節點路線</div>
+        <div class="step-pill" data-step="down">4. 下行+負載</div>
+        <div class="step-pill" data-step="up">5. 上行+負載</div>
+        <div class="step-pill" data-step="dns">6. DNS 對照</div>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div id="progressText" style="font-size:11.5px;color:var(--text-subtle);text-align:center;">
+        開啟頁面已自動讀取基本 IP／路線／DNS；撳上面掣一次過測埋穩定度、上下行網速同 Bufferbloat。
       </div>
     </section>
 
-    <!-- 1. 公網 IP 與 ISP 資訊 -->
+    <!-- 自動斷症結論卡 -->
+    <section id="verdictCard" class="card verdict-card">
+      <div class="row">
+        <h2 class="card-title">自動斷症結論</h2>
+        <span id="verdictBadge" class="badge">等待體檢</span>
+      </div>
+      <p id="verdictHeadline" class="verdict-headline">按「一鍵全面體檢」後會綜合分析係 VPN、Router 訊號定寬頻問題</p>
+      <ul id="verdictList" class="verdict-list"></ul>
+    </section>
+
+    <!-- 1. 公網 IP、ISP 與 VPN / 私密轉送偵測 -->
     <section class="card">
       <div class="row">
-        <h2 style="margin:0;font-size:15px;">公網 IP 與營運商（ISP）</h2>
-        <span id="stackBadge" class="badge">偵測中…</span>
+        <h2 class="card-title">1. 公網 IP・VPN / 私密轉送偵測</h2>
+        <div class="group">
+          <span id="stackBadge" class="badge">偵測中…</span>
+          <span id="vpnBadge" class="badge">分析中…</span>
+        </div>
       </div>
 
-      <div class="ip-grid">
+      <div id="vpnBox" class="vpn-box">
+        <strong id="vpnSummary">正在核對出口路線、Cloudflare 邊緣節點同裝置時區…</strong>
+        <div id="vpnTags" class="vpn-tags"></div>
+      </div>
+
+      <div class="grid-2">
         <div class="stat-box">
           <div class="row">
             <span class="stat-label">公網 IPv4</span>
-            <button id="copyIpv4Btn" type="button" class="btn btn-sm" disabled>複製</button>
+            <button id="copyIpv4Btn" type="button" class="btn btn-xs" disabled>複製</button>
           </div>
-          <div id="ipv4Val" class="ip-value mono">偵測中…</div>
+          <div id="ipv4Val" class="stat-val mono">偵測中…</div>
         </div>
-
         <div class="stat-box">
           <div class="row">
             <span class="stat-label">公網 IPv6</span>
-            <button id="copyIpv6Btn" type="button" class="btn btn-sm" disabled>複製</button>
+            <button id="copyIpv6Btn" type="button" class="btn btn-xs" disabled>複製</button>
           </div>
-          <div id="ipv6Val" class="ip-value mono">偵測中…</div>
+          <div id="ipv6Val" class="stat-val mono">偵測中…</div>
         </div>
       </div>
 
-      <div class="kv-grid">
+      <div class="grid-4">
         <div class="stat-box">
           <span class="stat-label">ISP / 營運商</span>
-          <span id="ispVal" class="kv-val">—</span>
+          <span id="ispVal" class="stat-val">—</span>
         </div>
         <div class="stat-box">
           <span class="stat-label">ASN 編號</span>
-          <span id="asnVal" class="kv-val mono">—</span>
+          <span id="asnVal" class="stat-val mono">—</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">地區 / 城市</span>
-          <span id="geoVal" class="kv-val">—</span>
+          <span class="stat-label">出口地區</span>
+          <span id="geoVal" class="stat-val">—</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">CF 邊緣節點（Colo）</span>
-          <span id="coloVal" class="kv-val mono">—</span>
+          <span class="stat-label">CF 節點 / 時區</span>
+          <span id="coloVal" class="stat-val mono">—</span>
         </div>
       </div>
     </section>
 
-    <!-- 2. 延遲測試與簡易測速 -->
+    <!-- 2. 穩定度體檢：連續 10 次 Ping + Jitter + 掉包 + SVG 波動圖 -->
     <section class="card">
       <div class="row">
-        <h2 style="margin:0;font-size:15px;">節點連線延遲（HTTPS 往返）</h2>
-        <button id="pingOnlyBtn" type="button" class="btn btn-sm">重測延遲</button>
+        <h2 class="card-title">2. 穩定度體檢（連續 10 次 Ping）</h2>
+        <span id="stabBadge" class="badge">等待一鍵體檢</span>
       </div>
 
+      <div class="grid-4">
+        <div class="stat-box">
+          <span class="stat-label">中位延遲</span>
+          <span id="stabMedian" class="stat-big tabular">—</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Jitter 抖動</span>
+          <span id="stabJitter" class="stat-big tabular">—</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">掉包率</span>
+          <span id="stabLoss" class="stat-big tabular">—</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">最快 / 最慢</span>
+          <span id="stabRange" class="stat-val tabular">—</span>
+        </div>
+      </div>
+
+      <div id="stabChartWrap" class="chart-wrap">
+        <div class="chart-empty">執行「一鍵全面體檢」後會畫出 10 次延遲波動圖（紅點 / × 愈多代表 Wi-Fi 干擾愈大）</div>
+      </div>
+      <div id="stabNote" style="font-size:11.5px;color:var(--text-subtle);">目標：Cloudflare Anycast 微型端點（先預熱 1 次再連測 10 次）</div>
+    </section>
+
+    <!-- 3. 下行 + 上行雙向測速 & Bufferbloat 負載延遲 -->
+    <section class="card">
+      <div class="row">
+        <h2 class="card-title">3. 雙向網速・Bufferbloat 負載延遲</h2>
+        <span id="bbBadge" class="badge">等待一鍵體檢</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="stat-box">
+          <span class="stat-label">下行速度 Download（Cloudflare 單連線）</span>
+          <div id="dlVal" class="speed-big tabular">尚未測試</div>
+          <span id="dlDetail" style="font-size:11.5px;color:var(--text-subtle);">邊下載邊 Ping，檢測搶頻寬排隊問題</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">上行速度 Upload（Cloudflare 單連線）</span>
+          <div id="ulVal" class="speed-big tabular">尚未測試</div>
+          <span id="ulDetail" style="font-size:11.5px;color:var(--text-subtle);">Send 相 / 傳片窒唔窒，好多時睇上行</span>
+        </div>
+      </div>
+
+      <div class="bb-box">
+        <div class="row">
+          <strong style="font-size:12.5px;">Bufferbloat（負載延遲升幅檢查）</strong>
+          <span id="bbDeltaVal" class="badge tabular">—</span>
+        </div>
+        <div class="grid-3">
+          <div class="stat-box">
+            <span class="stat-label">閒置中位</span>
+            <span id="bbIdleVal" class="stat-val tabular">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">下載期間</span>
+            <span id="bbDlVal" class="stat-val tabular">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">上行期間</span>
+            <span id="bbUlVal" class="stat-val tabular">—</span>
+          </div>
+        </div>
+        <div id="bbNote" style="font-size:11.5px;color:var(--text-muted);">
+          如果閒置正常（如 15ms），一下載／上行就飆升超過 +120ms，就多數係 Router 效能弱或有人搶爆頻寬。
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 多節點路線延遲（香港本地 vs 海外） -->
+    <section class="card">
+      <div class="row">
+        <h2 class="card-title">4. 香港本地 vs 海外節點延遲</h2>
+        <span id="routeBadge" class="badge">偵測中…</span>
+      </div>
       <div id="pingList" class="ping-list"></div>
+    </section>
 
-      <div class="speed-box">
-        <div>
-          <div class="stat-label">簡易下行吞吐測速（經 Cloudflare ~2MB，會用約 2MB 數據）</div>
-          <div id="speedVal" class="speed-num tabular">尚未測試</div>
-          <div id="speedDetail" style="font-size:11.5px;color:var(--text-muted);">點右邊掣即測目前 Wi-Fi / 5G 實際速度</div>
+    <!-- 5. 「A 點 vs B 點」快照對比表（localStorage 本機儲存） -->
+    <section class="card">
+      <div class="row">
+        <h2 class="card-title">5. A / B 快照對比表（斷症神器）</h2>
+        <span id="snapCountBadge" class="badge tabular">0 筆紀錄</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+        <input id="snapLabelInput" type="text" class="input" style="flex:1;min-width:150px;" placeholder="輸入地點/條件標籤，如：廳-Router旁" maxlength="24">
+        <button id="saveSnapBtn" type="button" class="btn btn-primary" disabled>存為快照</button>
+      </div>
+
+      <div class="group" id="snapTagChips">
+        <button type="button" class="chip" data-tag="廳-Router旁">廳-Router旁</button>
+        <button type="button" class="chip" data-tag="睡房">睡房</button>
+        <button type="button" class="chip" data-tag="廁所/角落">廁所/角落</button>
+        <button type="button" class="chip" data-tag="關VPN">關VPN</button>
+        <button type="button" class="chip" data-tag="開VPN">開VPN</button>
+        <button type="button" class="chip" data-tag="5G對照">5G對照</button>
+        <button type="button" class="chip" data-tag="電腦對照">電腦對照</button>
+      </div>
+
+      <div id="snapCompareWrap" class="hidden" style="display:flex;flex-direction:column;gap:9px;">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            <label for="snapSelectA" class="stat-label">基準 A（例如廳 / 關 VPN）</label>
+            <select id="snapSelectA" class="select"></select>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            <label for="snapSelectB" class="stat-label">對照 B（例如睡房 / 開 VPN）</label>
+            <select id="snapSelectB" class="select"></select>
+          </div>
         </div>
-        <button id="speedTestBtn" type="button" class="btn btn-primary">測速（2MB）</button>
+
+        <div id="snapVerdict" class="notice notice-ok hidden"></div>
+
+        <div class="snap-table-wrap">
+          <table class="snap-table">
+            <thead>
+              <tr>
+                <th>指標</th>
+                <th>基準 A</th>
+                <th>對照 B</th>
+                <th>差異</th>
+              </tr>
+            </thead>
+            <tbody id="snapTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="snapListWrap" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+      <div class="row">
+        <button id="exportSnapBtn" type="button" class="btn btn-sm" disabled>複製全部快照文字</button>
+        <button id="clearSnapBtn" type="button" class="btn btn-sm btn-danger" disabled>清空全部快照</button>
       </div>
     </section>
 
-    <!-- 3. Cloudflare & Google DoH DNS 解析對照 -->
+    <!-- 6. DoH DNS 解析對照（獨立支援查任何域名） -->
     <section class="card">
-      <div class="row">
-        <h2 style="margin:0;font-size:15px;">DoH DNS 解析對照（Cloudflare 1.1.1.1 vs Google 8.8.8.8）</h2>
-      </div>
+      <h2 class="card-title">6. DoH DNS 解析對照（1.1.1.1 vs 8.8.8.8）</h2>
 
       <div class="dns-form">
         <input id="dnsDomainInput" type="text" class="input domain-input mono" placeholder="例如：www.google.com" value="www.google.com" autocapitalize="none" spellcheck="false">
@@ -474,18 +823,17 @@
 
       <div id="dnsDiffNotice" class="notice hidden"></div>
 
-      <div class="dns-compare">
+      <div class="grid-2">
         <div class="dns-panel">
           <div class="row">
-            <strong style="font-size:13px;">Cloudflare DoH (1.1.1.1)</strong>
+            <strong style="font-size:12.5px;">Cloudflare DoH (1.1.1.1)</strong>
             <span id="cfDnsMeta" class="badge tabular">等待查詢</span>
           </div>
           <ul id="cfDnsList" class="record-list"></ul>
         </div>
-
         <div class="dns-panel">
           <div class="row">
-            <strong style="font-size:13px;">Google DoH (8.8.8.8)</strong>
+            <strong style="font-size:12.5px;">Google DoH (8.8.8.8)</strong>
             <span id="ggDnsMeta" class="badge tabular">等待查詢</span>
           </div>
           <ul id="ggDnsList" class="record-list"></ul>
@@ -493,9 +841,29 @@
       </div>
     </section>
 
+    <!-- iPhone 必查 5 個開關 + AirPort Utility Wi-Fi dBm 小貼士 -->
+    <section class="card">
+      <button id="iosToggleBtn" type="button" class="collapse-head" aria-expanded="false">
+        <span class="card-title">iPhone 必查 5 個開關 &amp; 睇真實 Wi-Fi 強度 (dBm)</span>
+        <span id="iosToggleText" class="badge">展開</span>
+      </button>
+      <div id="iosBody" class="hidden" style="display:flex;flex-direction:column;gap:10px;padding-top:4px;border-top:1px solid var(--border);">
+        <ol class="checklist">
+          <li><strong>設定 → VPN</strong>：檢查有冇背景自動連住 VPN。</li>
+          <li><strong>設定 → Apple 帳户 → iCloud → 私密轉送（Private Relay）</strong>：開啟時 Safari 會繞路。</li>
+          <li><strong>設定 → Wi-Fi → 屋企網絡 (i)</strong>：暫停「限制 IP 位址追蹤」並確認冇開「低數據模式」。</li>
+          <li><strong>設定 → 流動網絡 → 最底「Wi-Fi 助理」</strong>：訊號弱時會偷偷轉用流動數據。</li>
+          <li><strong>設定 → 電池 → 低耗電模式</strong>：會限制背景連線活動。</li>
+        </ol>
+        <div class="notice notice-warn">
+          <strong>網頁限制提示：</strong>iOS 唔容許網頁讀取真實 Wi-Fi 強度（dBm）。想睇準確數值，裝 Apple 免費官方 App <strong>AirPort Utility</strong> → 去「設定 → App → AirPort Utility」開 <strong>Wi-Fi Scanner</strong> → 撳右上角 Scan（<strong>&gt; -60 dBm</strong> 強、<strong>-65 至 -75</strong> 一般、<strong>&lt; -80</strong> 極弱）。用完記得關返防食電！
+        </div>
+      </div>
+    </section>
+
     <footer class="footer">
-      所有查詢直接由你部瀏覽器向公開服務發送（<code>api.ipify.org</code>、<code>ipwho.is</code>、<code>cloudflare-dns.com</code>、<code>dns.google</code>），本工具唔經任何自建後端。<br>
-      註：HTTPS 延遲包含 TLS 握手或快取邊緣時間，適合用嚟比較香港本地 vs 海外路線有冇明顯異常。
+      所有請求直連公開端點（<code>ipify</code>、<code>ipwho.is</code>、<code>Cloudflare Trace/Speed/DoH</code>、<code>Google DoH</code>、<code>天文台</code>、<code>GitHub</code>），絕無自建伺服器。<br>
+      快照只存於本機瀏覽器 <code>localStorage</code>（最多 15 筆），零私隱外洩。
     </footer>
   </main>
 
@@ -505,7 +873,19 @@
     (function () {
       'use strict';
 
+      /* =====================================================================
+         1. 常數與設定
+         ===================================================================== */
       const THEME_KEY = 'my_tools_hub_theme_v1';
+      const SNAP_KEY = 'net_check_snapshots_v2';
+      const MAX_SNAPS = 15;
+
+      const SIZE_PRESETS = {
+        lite: { id: 'lite', label: '2MB+0.5MB', dlBytes: 2000000, ulBytes: 512000 },
+        std:  { id: 'std',  label: '10MB+1MB',  dlBytes: 10000000, ulBytes: 1048576 },
+        pro:  { id: 'pro',  label: '25MB+2MB',  dlBytes: 25000000, ulBytes: 2097152 }
+      };
+
       const DNS_STATUS_MAP = {
         0: 'NOERROR',
         1: 'FORMERR',
@@ -514,39 +894,162 @@
         4: 'NOTIMP',
         5: 'REFUSED'
       };
+
       const PING_TARGETS = [
-        { id: 'hko', name: '香港天文台 API（本地）', url: 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc' },
-        { id: 'cf', name: 'Cloudflare 1.1.1.1（Anycast）', url: 'https://1.1.1.1/cdn-cgi/trace' },
-        { id: 'gg', name: 'Google DoH DNS（海外／亞太）', url: 'https://dns.google/resolve?name=example.com&type=A' },
-        { id: 'gh', name: 'GitHub API（海外）', url: 'https://api.github.com/zen' }
+        { id: 'hko', group: 'local', name: '香港天文台 API（本地 HK）', url: 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc' },
+        { id: 'cf',  group: 'edge',  name: 'Cloudflare 1.1.1.1（Anycast）', url: 'https://1.1.1.1/cdn-cgi/trace' },
+        { id: 'gg',  group: 'overseas', name: 'Google DoH（亞太／海外）', url: 'https://dns.google/resolve?name=example.com&type=A' },
+        { id: 'gh',  group: 'overseas', name: 'GitHub API（海外）', url: 'https://api.github.com/zen' }
       ];
 
-      const state = { ipv4: '', ipv6: '', themeOverride: null, speedBusy: false };
+      const HK_ISP_RE = /hkt|pccw|netvigator|hkbn|hong kong broadband|hgc|hutchison|3hk|smartone|cmhk|china mobile|csl|i-cable|cable tv|wharf|sino|towngas|sun mobile|hkix/i;
+      const VPN_CLOUD_RE = /cloudflare|fastly|akamai|amazon|aws|google|microsoft|azure|digitalocean|linode|vultr|ovh|hetzner|choopa|oracle|contabo|m247|datacamp|nord|expressvpn|surfshark|proton|mullvad|private internet|icloud|relay|proxy|vpn|hosting|leaseweb|quadranet|psychz|warp/i;
+
+      const STEP_ORDER = ['ip', 'stab', 'ping', 'down', 'up', 'dns'];
+
+      /* =====================================================================
+         2. 應用程式狀態
+         ===================================================================== */
+      const state = {
+        sizeMode: 'std',
+        running: false,
+        runId: 0,
+        activeControllers: [],
+        activeXhr: null,
+        probeUrl: 'https://1.1.1.1/cdn-cgi/trace',
+        themeOverride: null,
+        clearConfirmTimer: null,
+        clearConfirmArmed: false,
+        snapshots: loadSnapshots(),
+        hasFullRun: false,
+
+        // 最新一輪完整檢測結果
+        net: {
+          ipv4: '',
+          ipv6: '',
+          isp: '',
+          asn: '',
+          geo: '',
+          countryCode: '',
+          colo: '',
+          loc: '',
+          warp: 'off',
+          tz: '',
+          vpnSuspected: false,
+          vpnReasons: []
+        },
+        stability: {
+          samples: [],
+          median: null,
+          min: null,
+          max: null,
+          jitter: null,
+          lossPct: null
+        },
+        endpoints: {},   // id -> { ms, ok }
+        speed: {
+          dlMbps: null,
+          dlBytes: 0,
+          dlSec: 0,
+          dlErr: '',
+          ulMbps: null,
+          ulBytes: 0,
+          ulSec: 0,
+          ulErr: ''
+        },
+        bufferbloat: {
+          dlMedian: null,
+          dlCount: 0,
+          ulMedian: null,
+          ulCount: 0,
+          dlDelta: null,
+          ulDelta: null,
+          grade: '',
+          tone: ''
+        },
+        dns: {
+          domain: 'www.google.com',
+          diff: false,
+          cfOk: false,
+          ggOk: false
+        }
+      };
+
       let toastTimer = null;
 
+      /* =====================================================================
+         3. DOM 參照（每個 ID 都經過核對）
+         ===================================================================== */
       const dom = {
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         iconMoon: document.getElementById('iconMoon'),
         iconSun: document.getElementById('iconSun'),
         metaThemeColor: document.getElementById('metaThemeColor'),
-        onlineStatusBadge: document.getElementById('onlineStatusBadge'),
+
+        onlineBadge: document.getElementById('onlineBadge'),
         connHintBadge: document.getElementById('connHintBadge'),
         lastCheckLabel: document.getElementById('lastCheckLabel'),
-        recheckAllBtn: document.getElementById('recheckAllBtn'),
+        sizeChips: Array.from(document.querySelectorAll('#sizeChips .size-chip')),
+        runAllBtn: document.getElementById('runAllBtn'),
+        runAllLabel: document.getElementById('runAllLabel'),
+        stepsGrid: document.getElementById('stepsGrid'),
+        progressFill: document.getElementById('progressFill'),
+        progressText: document.getElementById('progressText'),
+
+        verdictCard: document.getElementById('verdictCard'),
+        verdictBadge: document.getElementById('verdictBadge'),
+        verdictHeadline: document.getElementById('verdictHeadline'),
+        verdictList: document.getElementById('verdictList'),
+
         stackBadge: document.getElementById('stackBadge'),
-        ipv4Val: document.getElementById('ipv4Val'),
-        ipv6Val: document.getElementById('ipv6Val'),
+        vpnBadge: document.getElementById('vpnBadge'),
+        vpnBox: document.getElementById('vpnBox'),
+        vpnSummary: document.getElementById('vpnSummary'),
+        vpnTags: document.getElementById('vpnTags'),
         copyIpv4Btn: document.getElementById('copyIpv4Btn'),
         copyIpv6Btn: document.getElementById('copyIpv6Btn'),
+        ipv4Val: document.getElementById('ipv4Val'),
+        ipv6Val: document.getElementById('ipv6Val'),
         ispVal: document.getElementById('ispVal'),
         asnVal: document.getElementById('asnVal'),
         geoVal: document.getElementById('geoVal'),
         coloVal: document.getElementById('coloVal'),
-        pingOnlyBtn: document.getElementById('pingOnlyBtn'),
+
+        stabBadge: document.getElementById('stabBadge'),
+        stabMedian: document.getElementById('stabMedian'),
+        stabJitter: document.getElementById('stabJitter'),
+        stabLoss: document.getElementById('stabLoss'),
+        stabRange: document.getElementById('stabRange'),
+        stabChartWrap: document.getElementById('stabChartWrap'),
+        stabNote: document.getElementById('stabNote'),
+
+        bbBadge: document.getElementById('bbBadge'),
+        dlVal: document.getElementById('dlVal'),
+        dlDetail: document.getElementById('dlDetail'),
+        ulVal: document.getElementById('ulVal'),
+        ulDetail: document.getElementById('ulDetail'),
+        bbDeltaVal: document.getElementById('bbDeltaVal'),
+        bbIdleVal: document.getElementById('bbIdleVal'),
+        bbDlVal: document.getElementById('bbDlVal'),
+        bbUlVal: document.getElementById('bbUlVal'),
+        bbNote: document.getElementById('bbNote'),
+
+        routeBadge: document.getElementById('routeBadge'),
         pingList: document.getElementById('pingList'),
-        speedVal: document.getElementById('speedVal'),
-        speedDetail: document.getElementById('speedDetail'),
-        speedTestBtn: document.getElementById('speedTestBtn'),
+
+        snapCountBadge: document.getElementById('snapCountBadge'),
+        snapLabelInput: document.getElementById('snapLabelInput'),
+        snapTagChips: Array.from(document.querySelectorAll('#snapTagChips .chip')),
+        saveSnapBtn: document.getElementById('saveSnapBtn'),
+        snapCompareWrap: document.getElementById('snapCompareWrap'),
+        snapSelectA: document.getElementById('snapSelectA'),
+        snapSelectB: document.getElementById('snapSelectB'),
+        snapVerdict: document.getElementById('snapVerdict'),
+        snapTableBody: document.getElementById('snapTableBody'),
+        snapListWrap: document.getElementById('snapListWrap'),
+        exportSnapBtn: document.getElementById('exportSnapBtn'),
+        clearSnapBtn: document.getElementById('clearSnapBtn'),
+
         dnsDomainInput: document.getElementById('dnsDomainInput'),
         dnsTypeSelect: document.getElementById('dnsTypeSelect'),
         dnsQueryBtn: document.getElementById('dnsQueryBtn'),
@@ -556,14 +1059,65 @@
         cfDnsList: document.getElementById('cfDnsList'),
         ggDnsMeta: document.getElementById('ggDnsMeta'),
         ggDnsList: document.getElementById('ggDnsList'),
+
+        iosToggleBtn: document.getElementById('iosToggleBtn'),
+        iosToggleText: document.getElementById('iosToggleText'),
+        iosBody: document.getElementById('iosBody'),
+
         toastBanner: document.getElementById('toastBanner')
       };
+
+      /* =====================================================================
+         4. 通用安全工具（零 innerHTML / alert / confirm）
+         ===================================================================== */
+      function el(tag, props, children) {
+        const node = document.createElement(tag);
+        if (props) {
+          const keys = Object.keys(props);
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            const v = props[k];
+            if (v === null || v === undefined || v === false) continue;
+            if (k === 'className') node.className = v;
+            else if (k === 'textContent') node.textContent = v;
+            else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v);
+            else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+            else node.setAttribute(k, String(v));
+          }
+        }
+        if (Array.isArray(children)) {
+          for (let i = 0; i < children.length; i++) {
+            const c = children[i];
+            if (c === null || c === undefined || c === false) continue;
+            node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+          }
+        }
+        return node;
+      }
+
+      function svgEl(tag, attrs, children) {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        if (attrs) {
+          const keys = Object.keys(attrs);
+          for (let i = 0; i < keys.length; i++) {
+            node.setAttribute(keys[i], String(attrs[keys[i]]));
+          }
+        }
+        if (Array.isArray(children)) {
+          for (let i = 0; i < children.length; i++) {
+            if (children[i]) node.appendChild(children[i]);
+          }
+        }
+        return node;
+      }
 
       function showToast(msg, type) {
         dom.toastBanner.textContent = msg;
         dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { dom.toastBanner.classList.remove('show'); }, 2000);
+        toastTimer = setTimeout(function () {
+          dom.toastBanner.classList.remove('show');
+        }, type === 'error' ? 3200 : 2100);
       }
 
       function copyTextSafe(text) {
@@ -573,37 +1127,115 @@
         ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.left = '-9999px';
+        ta.style.top = '0';
         document.body.appendChild(ta);
         ta.select();
         ta.setSelectionRange(0, text.length);
         let ok = false;
         try { ok = document.execCommand('copy'); } catch (_) {}
         document.body.removeChild(ta);
-        return ok;
+        if (ok) return true;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).catch(function () {});
+          return true;
+        }
+        return false;
+      }
+
+      function sleep(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+      }
+
+      function nowTimeStr() {
+        const d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(function (n) { return String(n).padStart(2, '0'); })
+          .join(':');
+      }
+
+      function medianOf(nums) {
+        if (!nums.length) return null;
+        const s = nums.slice().sort(function (a, b) { return a - b; });
+        const mid = Math.floor(s.length / 2);
+        return s.length % 2 === 1 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
+      }
+
+      function avgOf(nums) {
+        if (!nums.length) return null;
+        let sum = 0;
+        for (let i = 0; i < nums.length; i++) sum += nums[i];
+        return Math.round(sum / nums.length);
+      }
+
+      function fmtMs(v) {
+        return Number.isFinite(v) ? (Math.round(v) + ' ms') : '—';
+      }
+
+      function fmtMbps(v) {
+        return Number.isFinite(v) ? (v.toFixed(1) + ' Mbps') : '—';
+      }
+
+      function fmtPct(v) {
+        return Number.isFinite(v) ? (v.toFixed(0) + '%') : '—';
+      }
+
+      function registerController(ctrl) {
+        state.activeControllers.push(ctrl);
+      }
+
+      function unregisterController(ctrl) {
+        const idx = state.activeControllers.indexOf(ctrl);
+        if (idx !== -1) state.activeControllers.splice(idx, 1);
+      }
+
+      function abortAllInFlight() {
+        while (state.activeControllers.length) {
+          const c = state.activeControllers.pop();
+          try { c.abort(); } catch (_) {}
+        }
+        if (state.activeXhr) {
+          try { state.activeXhr.abort(); } catch (_) {}
+          state.activeXhr = null;
+        }
       }
 
       async function fetchWithTimeout(url, options, timeoutMs) {
         const ctrl = new AbortController();
+        registerController(ctrl);
         const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 5000);
         try {
           const opts = Object.assign({}, options || {}, { signal: ctrl.signal, cache: 'no-store' });
           return await fetch(url, opts);
         } finally {
           clearTimeout(timer);
+          unregisterController(ctrl);
         }
       }
 
-      function nowLabel() {
-        const d = new Date();
-        return '最後檢測 ' + [d.getHours(), d.getMinutes(), d.getSeconds()]
-          .map(function (n) { return String(n).padStart(2, '0'); })
-          .join(':');
+      function resetStepsUI() {
+        for (let i = 0; i < STEP_ORDER.length; i++) {
+          const pill = dom.stepsGrid.querySelector('[data-step="' + STEP_ORDER[i] + '"]');
+          if (pill) pill.className = 'step-pill';
+        }
       }
 
+      function setStepState(stepId, cls) {
+        const pill = dom.stepsGrid.querySelector('[data-step="' + stepId + '"]');
+        if (pill) pill.className = 'step-pill' + (cls ? ' ' + cls : '');
+      }
+
+      function setProgress(pct, text) {
+        dom.progressFill.style.width = Math.max(0, Math.min(100, Math.round(pct))) + '%';
+        if (text) dom.progressText.textContent = text;
+      }
+
+      /* =====================================================================
+         5. 網絡狀態與 Step 1：公網 IP、ISP 與 VPN / 私密轉送偵測
+         ===================================================================== */
       function updateOnlineInfo() {
         const online = navigator.onLine !== false;
-        dom.onlineStatusBadge.textContent = online ? '已連接互聯網 ✓' : '離線狀態';
-        dom.onlineStatusBadge.className = 'badge ' + (online ? 'badge-ok' : 'badge-err');
+        dom.onlineBadge.textContent = online ? '已連接互聯網 ✓' : '離線狀態';
+        dom.onlineBadge.className = 'badge ' + (online ? 'badge-ok' : 'badge-err');
 
         const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         if (conn && (conn.effectiveType || conn.downlink)) {
@@ -619,15 +1251,35 @@
         }
       }
 
-      async function detectIpsAndIsp() {
-        state.ipv4 = '';
-        state.ipv6 = '';
+      async function detectIpsAndVpn(myRunId) {
+        state.net.ipv4 = '';
+        state.net.ipv6 = '';
+        state.net.isp = '';
+        state.net.asn = '';
+        state.net.geo = '';
+        state.net.countryCode = '';
+        state.net.colo = '';
+        state.net.loc = '';
+        state.net.warp = 'off';
+        state.net.tz = '';
+        state.net.vpnSuspected = false;
+        state.net.vpnReasons = [];
+
+        try {
+          state.net.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        } catch (_) {}
+
         dom.ipv4Val.textContent = '偵測中…';
         dom.ipv6Val.textContent = '偵測中…';
         dom.copyIpv4Btn.disabled = true;
         dom.copyIpv6Btn.disabled = true;
         dom.stackBadge.textContent = '偵測中…';
         dom.stackBadge.className = 'badge';
+        dom.vpnBadge.textContent = '分析中…';
+        dom.vpnBadge.className = 'badge';
+        dom.vpnBox.className = 'vpn-box';
+        dom.vpnSummary.textContent = '正在核對出口路線、Cloudflare 邊緣節點同裝置時區…';
+        dom.vpnTags.replaceChildren();
         dom.ispVal.textContent = '…';
         dom.asnVal.textContent = '…';
         dom.geoVal.textContent = '…';
@@ -667,9 +1319,10 @@
               if (j && j.success !== false) {
                 return {
                   ip: j.ip || '',
-                  isp: (j.connection && (j.connection.isp || j.connection.org)) || j.isp || '—',
-                  asn: (j.connection && j.connection.asn) ? ('AS' + j.connection.asn) : '—',
-                  geo: [j.country, j.city].filter(Boolean).join(' · ') || '—'
+                  isp: (j.connection && (j.connection.isp || j.connection.org)) || j.isp || '',
+                  asn: (j.connection && j.connection.asn) ? ('AS' + j.connection.asn) : '',
+                  countryCode: j.country_code || '',
+                  geo: [j.country, j.city].filter(Boolean).join(' · ')
                 };
               }
             }
@@ -681,9 +1334,10 @@
               if (j && !j.error) {
                 return {
                   ip: j.ip || '',
-                  isp: j.org || '—',
-                  asn: j.asn || '—',
-                  geo: [j.country_name, j.city].filter(Boolean).join(' · ') || '—'
+                  isp: j.org || '',
+                  asn: j.asn || '',
+                  countryCode: j.country_code || '',
+                  geo: [j.country_name, j.city].filter(Boolean).join(' · ')
                 };
               }
             }
@@ -692,43 +1346,54 @@
         })();
 
         const pTrace = (async function () {
-          try {
-            const r = await fetchWithTimeout('https://www.cloudflare.com/cdn-cgi/trace', null, 4500);
-            if (r.ok) {
-              const txt = await r.text();
-              const out = {};
-              txt.split('\n').forEach(function (line) {
-                const idx = line.indexOf('=');
-                if (idx > 0) out[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
-              });
-              return out;
-            }
-          } catch (_) {}
+          const urls = ['https://www.cloudflare.com/cdn-cgi/trace', 'https://1.1.1.1/cdn-cgi/trace'];
+          for (let i = 0; i < urls.length; i++) {
+            try {
+              const r = await fetchWithTimeout(urls[i], null, 4500);
+              if (r.ok) {
+                const txt = await r.text();
+                const out = {};
+                txt.split('\n').forEach(function (line) {
+                  const idx = line.indexOf('=');
+                  if (idx > 0) out[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+                });
+                if (out.colo) return out;
+              }
+            } catch (_) {}
+          }
           return null;
         })();
 
         const results = await Promise.all([pV4, pV6, pIsp, pTrace]);
+        if (myRunId !== state.runId) return false;
+
         const v4 = results[0];
         const v6 = results[1];
         const isp = results[2];
         const trace = results[3];
 
-        state.ipv4 = v4 || ((isp && isp.ip && isp.ip.indexOf(':') === -1) ? isp.ip : '');
-        state.ipv6 = v6 || ((isp && isp.ip && isp.ip.indexOf(':') !== -1) ? isp.ip : '');
+        state.net.ipv4 = v4 || ((isp && isp.ip && isp.ip.indexOf(':') === -1) ? isp.ip : '');
+        state.net.ipv6 = v6 || ((isp && isp.ip && isp.ip.indexOf(':') !== -1) ? isp.ip : '');
+        state.net.isp = (isp && isp.isp) || '';
+        state.net.asn = (isp && isp.asn) || '';
+        state.net.geo = (isp && isp.geo) || '';
+        state.net.countryCode = (isp && isp.countryCode) || '';
+        state.net.colo = (trace && trace.colo) || '';
+        state.net.loc = (trace && trace.loc) || '';
+        state.net.warp = (trace && trace.warp) || 'off';
 
-        dom.ipv4Val.textContent = state.ipv4 || '未能取得 IPv4';
-        dom.copyIpv4Btn.disabled = !state.ipv4;
+        dom.ipv4Val.textContent = state.net.ipv4 || '未能取得 IPv4';
+        dom.copyIpv4Btn.disabled = !state.net.ipv4;
+        dom.ipv6Val.textContent = state.net.ipv6 || '未啟用 IPv6';
+        dom.copyIpv6Btn.disabled = !state.net.ipv6;
 
-        dom.ipv6Val.textContent = state.ipv6 || '目前網絡未啟用 IPv6';
-        dom.copyIpv6Btn.disabled = !state.ipv6;
-
-        if (state.ipv4 && state.ipv6) {
-          dom.stackBadge.textContent = '雙棧 IPv4 + IPv6 ✓';
+        if (state.net.ipv4 && state.net.ipv6) {
+          dom.stackBadge.textContent = '雙棧 IPv4+IPv6';
           dom.stackBadge.className = 'badge badge-ok';
-        } else if (state.ipv4) {
+        } else if (state.net.ipv4) {
           dom.stackBadge.textContent = '純 IPv4';
           dom.stackBadge.className = 'badge badge-accent';
-        } else if (state.ipv6) {
+        } else if (state.net.ipv6) {
           dom.stackBadge.textContent = '純 IPv6';
           dom.stackBadge.className = 'badge badge-accent';
         } else {
@@ -736,75 +1401,322 @@
           dom.stackBadge.className = 'badge badge-err';
         }
 
-        if (isp) {
-          dom.ispVal.textContent = isp.isp;
-          dom.asnVal.textContent = isp.asn;
-          dom.geoVal.textContent = isp.geo;
-        } else {
-          dom.ispVal.textContent = '暫時無法查詢';
-          dom.asnVal.textContent = '—';
-          dom.geoVal.textContent = '—';
+        dom.ispVal.textContent = state.net.isp || '暫時無法查詢';
+        dom.asnVal.textContent = state.net.asn || '—';
+        dom.geoVal.textContent = state.net.geo || (state.net.loc || '—');
+        dom.coloVal.textContent = [state.net.colo || '—', state.net.tz ? state.net.tz.replace('Asia/', '') : ''].filter(Boolean).join(' · ');
+
+        // 判斷 VPN / iCloud 私密轉送 / 繞路
+        const reasons = [];
+        const tags = [];
+        const isHkTz = state.net.tz.indexOf('Hong_Kong') !== -1;
+
+        if (state.net.warp && state.net.warp !== 'off') {
+          reasons.push('偵測到 Cloudflare WARP 已開啟（warp=' + state.net.warp + '）');
+          tags.push({ text: 'WARP: ' + state.net.warp, cls: 'badge-warn' });
+        }
+        if (state.net.colo && state.net.colo !== 'HKG') {
+          reasons.push('Cloudflare 邊緣節點唔係 HKG（目前：' + state.net.colo + '），疑似繞路或 VPN');
+          tags.push({ text: '節點 ' + state.net.colo, cls: 'badge-warn' });
+        } else if (state.net.colo === 'HKG') {
+          tags.push({ text: '節點 HKG 直連 ✓', cls: 'badge-ok' });
+        }
+        if (state.net.loc && isHkTz && state.net.loc !== 'HK') {
+          reasons.push('出口國家（' + state.net.loc + '）同手機香港時區唔一致');
+          tags.push({ text: '出口 ' + state.net.loc, cls: 'badge-warn' });
+        }
+        if (state.net.isp) {
+          if (VPN_CLOUD_RE.test(state.net.isp)) {
+            reasons.push('營運商屬於雲端／機房／私密轉送（' + state.net.isp + '）');
+            tags.push({ text: '疑機房/VPN/私密轉送', cls: 'badge-warn' });
+          } else if (HK_ISP_RE.test(state.net.isp)) {
+            tags.push({ text: '香港本土寬頻/電訊 ✓', cls: 'badge-ok' });
+          }
+        }
+        if (trace && trace.ip && state.net.ipv4 && trace.ip.indexOf(':') === -1 && trace.ip !== state.net.ipv4) {
+          reasons.push('不同網站見到唔同出口 IP（分流代理 / 私密轉送跡象）');
+          tags.push({ text: '出口 IP 分流', cls: 'badge-warn' });
         }
 
-        if (trace && trace.colo) {
-          const extras = [trace.colo];
-          if (trace.loc) extras.push(trace.loc);
-          if (trace.warp && trace.warp !== 'off') extras.push('WARP');
-          dom.coloVal.textContent = extras.join(' · ');
+        state.net.vpnSuspected = reasons.length > 0;
+        state.net.vpnReasons = reasons;
+
+        if (!state.net.ipv4 && !state.net.ipv6) {
+          dom.vpnBadge.textContent = '無連線';
+          dom.vpnBadge.className = 'badge badge-err';
+          dom.vpnBox.className = 'vpn-box is-warn';
+          dom.vpnSummary.textContent = '未能取得公網 IP，請確認 Wi-Fi 或流動網絡是否暢通。';
+        } else if (reasons.length > 0) {
+          dom.vpnBadge.textContent = '疑似 VPN / 轉送';
+          dom.vpnBadge.className = 'badge badge-warn';
+          dom.vpnBox.className = 'vpn-box is-warn';
+          dom.vpnSummary.textContent = reasons.join('；');
         } else {
-          dom.coloVal.textContent = '—';
+          dom.vpnBadge.textContent = '直連正常 ✓';
+          dom.vpnBadge.className = 'badge badge-ok';
+          dom.vpnBox.className = 'vpn-box is-ok';
+          dom.vpnSummary.textContent = '未偵測到 VPN、WARP 或跨區繞路，目前應為香港直連路線。';
+        }
+
+        dom.vpnTags.replaceChildren.apply(dom.vpnTags, tags.map(function (tg) {
+          return el('span', { className: 'badge ' + tg.cls, textContent: tg.text });
+        }));
+
+        return Boolean(state.net.ipv4 || state.net.ipv6);
+      }
+
+      /* =====================================================================
+         6. Step 2：連續 10 次 Ping（Jitter、掉包、純 SVG 波動圖）
+         ===================================================================== */
+      async function probeOnce(url, timeoutMs) {
+        const sep = url.indexOf('?') === -1 ? '?' : '&';
+        const t0 = performance.now();
+        try {
+          const res = await fetchWithTimeout(url + sep + '_p=' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), null, timeoutMs || 3500);
+          if (!res.ok) return { ok: false, ms: null };
+          await res.text();
+          return { ok: true, ms: Math.max(1, Math.round(performance.now() - t0)) };
+        } catch (_) {
+          return { ok: false, ms: null };
         }
       }
 
+      function renderStabilityChart(samples, medianVal) {
+        if (!samples.length) {
+          dom.stabChartWrap.replaceChildren(
+            el('div', { className: 'chart-empty', textContent: '執行「一鍵全面體檢」後會畫出 10 次延遲波動圖' })
+          );
+          return;
+        }
+        const W = 360;
+        const H = 112;
+        const padL = 34;
+        const padR = 14;
+        const padT = 14;
+        const padB = 22;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const validMs = samples.filter(function (s) { return s.ok && Number.isFinite(s.ms); }).map(function (s) { return s.ms; });
+        const rawMax = validMs.length ? Math.max.apply(null, validMs) : 100;
+        const rawMin = validMs.length ? Math.min.apply(null, validMs) : 0;
+        const yMax = Math.max(rawMax * 1.18, rawMin + 40, 80);
+        const yMin = Math.max(0, rawMin * 0.7);
+        const ySpan = Math.max(1, yMax - yMin);
+
+        function xAt(idx) {
+          if (samples.length <= 1) return padL + plotW / 2;
+          return padL + (idx / (samples.length - 1)) * plotW;
+        }
+        function yAt(ms) {
+          const clamped = Math.max(yMin, Math.min(yMax, ms));
+          return padT + plotH - ((clamped - yMin) / ySpan) * plotH;
+        }
+
+        const kids = [];
+
+        // 背景水平網格線
+        [0, 0.5, 1].forEach(function (frac) {
+          const y = padT + plotH * frac;
+          const labelVal = Math.round(yMax - ySpan * frac);
+          kids.push(svgEl('line', {
+            x1: padL, y1: y.toFixed(1), x2: W - padR, y2: y.toFixed(1),
+            stroke: 'var(--border-strong)', 'stroke-width': '1', 'stroke-opacity': '0.5'
+          }));
+          const txt = svgEl('text', {
+            x: padL - 5, y: (y + 3).toFixed(1),
+            'font-size': '9', 'text-anchor': 'end', fill: 'var(--text-subtle)'
+          });
+          txt.textContent = labelVal;
+          kids.push(txt);
+        });
+
+        // 中位數參考虛線
+        if (Number.isFinite(medianVal)) {
+          const my = yAt(medianVal);
+          kids.push(svgEl('line', {
+            x1: padL, y1: my.toFixed(1), x2: W - padR, y2: my.toFixed(1),
+            stroke: 'var(--accent)', 'stroke-width': '1.2', 'stroke-dasharray': '4 3', 'stroke-opacity': '0.8'
+          }));
+        }
+
+        // 折線段（遇到掉包自動斷開）
+        let segPts = [];
+        function flushSegment() {
+          if (segPts.length >= 2) {
+            kids.push(svgEl('polyline', {
+              points: segPts.join(' '),
+              fill: 'none',
+              stroke: 'var(--accent)',
+              'stroke-width': '2.2',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round'
+            }));
+          }
+          segPts = [];
+        }
+
+        for (let i = 0; i < samples.length; i++) {
+          const s = samples[i];
+          const x = xAt(i);
+          if (s.ok && Number.isFinite(s.ms)) {
+            const y = yAt(s.ms);
+            segPts.push(x.toFixed(1) + ',' + y.toFixed(1));
+          } else {
+            flushSegment();
+          }
+        }
+        flushSegment();
+
+        // 數據點與 X 軸編號
+        for (let i = 0; i < samples.length; i++) {
+          const s = samples[i];
+          const x = xAt(i);
+          if (s.ok && Number.isFinite(s.ms)) {
+            const y = yAt(s.ms);
+            const fill = s.ms < 80 ? 'var(--ok)' : (s.ms < 180 ? 'var(--warn)' : 'var(--danger)');
+            kids.push(svgEl('circle', {
+              cx: x.toFixed(1), cy: y.toFixed(1), r: '4',
+              fill: fill, stroke: 'var(--surface)', 'stroke-width': '1.4'
+            }));
+          } else {
+            const yFail = padT + 4;
+            kids.push(svgEl('line', { x1: (x - 4).toFixed(1), y1: (yFail - 4).toFixed(1), x2: (x + 4).toFixed(1), y2: (yFail + 4).toFixed(1), stroke: 'var(--danger)', 'stroke-width': '2' }));
+            kids.push(svgEl('line', { x1: (x + 4).toFixed(1), y1: (yFail - 4).toFixed(1), x2: (x - 4).toFixed(1), y2: (yFail + 4).toFixed(1), stroke: 'var(--danger)', 'stroke-width': '2' }));
+          }
+          const xLbl = svgEl('text', {
+            x: x.toFixed(1), y: H - 6,
+            'font-size': '9', 'text-anchor': 'middle', fill: 'var(--text-subtle)'
+          });
+          xLbl.textContent = String(i + 1);
+          kids.push(xLbl);
+        }
+
+        const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '連續10次延遲波動圖' }, kids);
+        dom.stabChartWrap.replaceChildren(svg);
+      }
+
+      async function runStabilityTest(myRunId) {
+        const COUNT = 10;
+        state.stability = { samples: [], median: null, min: null, max: null, jitter: null, lossPct: null };
+        dom.stabBadge.textContent = '測量中…';
+        dom.stabBadge.className = 'badge';
+        dom.stabMedian.textContent = '…';
+        dom.stabJitter.textContent = '…';
+        dom.stabLoss.textContent = '…';
+        dom.stabRange.textContent = '…';
+
+        // 預熱一次並自動挑選通暢端點（避開冷啟動 TLS 誤差）
+        const probeCandidates = ['https://1.1.1.1/cdn-cgi/trace', 'https://www.cloudflare.com/cdn-cgi/trace'];
+        let chosen = probeCandidates[0];
+        const warm = await probeOnce(probeCandidates[0], 3000);
+        if (myRunId !== state.runId) return false;
+        if (!warm.ok) {
+          const warm2 = await probeOnce(probeCandidates[1], 3000);
+          if (myRunId !== state.runId) return false;
+          if (warm2.ok) chosen = probeCandidates[1];
+        }
+        state.probeUrl = chosen;
+        dom.stabNote.textContent = '探測端點：' + chosen.replace('https://', '').split('/')[0] + '（已略過第 1 次預熱）';
+
+        const samples = [];
+        for (let i = 0; i < COUNT; i++) {
+          if (myRunId !== state.runId) return false;
+          setProgress(16 + Math.round((i / COUNT) * 18), '步驟 2/6：連續 Ping 穩定度測試（' + (i + 1) + '/' + COUNT + '）');
+          const res = await probeOnce(state.probeUrl, 3200);
+          if (myRunId !== state.runId) return false;
+          samples.push(res);
+
+          const validNow = samples.filter(function (s) { return s.ok; }).map(function (s) { return s.ms; });
+          renderStabilityChart(samples, medianOf(validNow));
+          if (i < COUNT - 1) await sleep(120);
+        }
+
+        const valid = samples.filter(function (s) { return s.ok && Number.isFinite(s.ms); }).map(function (s) { return s.ms; });
+        const failed = samples.length - valid.length;
+        const lossPct = Math.round((failed / COUNT) * 100);
+        const med = medianOf(valid);
+        const minV = valid.length ? Math.min.apply(null, valid) : null;
+        const maxV = valid.length ? Math.max.apply(null, valid) : null;
+
+        let jitter = null;
+        if (valid.length >= 2) {
+          let diffSum = 0;
+          for (let i = 1; i < valid.length; i++) diffSum += Math.abs(valid[i] - valid[i - 1]);
+          jitter = Math.round(diffSum / (valid.length - 1));
+        }
+
+        state.stability = {
+          samples: samples,
+          median: med,
+          min: minV,
+          max: maxV,
+          jitter: jitter,
+          lossPct: lossPct
+        };
+
+        dom.stabMedian.textContent = fmtMs(med);
+        dom.stabJitter.textContent = fmtMs(jitter);
+        dom.stabLoss.textContent = fmtPct(lossPct);
+        dom.stabRange.textContent = (minV !== null && maxV !== null) ? (minV + ' / ' + maxV + ' ms') : '全部逾時';
+
+        if (lossPct >= 10 || (jitter !== null && jitter >= 30)) {
+          dom.stabBadge.textContent = '唔穩定（疑干擾/弱訊號）';
+          dom.stabBadge.className = 'badge badge-err';
+        } else if (lossPct > 0 || (jitter !== null && jitter >= 15)) {
+          dom.stabBadge.textContent = '輕微波動';
+          dom.stabBadge.className = 'badge badge-warn';
+        } else if (med !== null) {
+          dom.stabBadge.textContent = '穩定順暢 ✓';
+          dom.stabBadge.className = 'badge badge-ok';
+        } else {
+          dom.stabBadge.textContent = '連線失敗';
+          dom.stabBadge.className = 'badge badge-err';
+        }
+
+        renderStabilityChart(samples, med);
+        return valid.length > 0;
+      }
+
+      /* =====================================================================
+         7. Step 3：香港本地 vs 海外多節點延遲
+         ===================================================================== */
       function renderPingPlaceholder() {
         const nodes = PING_TARGETS.map(function (t) {
-          const row = document.createElement('div');
-          row.className = 'ping-row';
-          row.setAttribute('data-ping-id', t.id);
-
-          const head = document.createElement('div');
-          head.className = 'row';
-          const nameEl = document.createElement('span');
-          nameEl.style.fontSize = '12.5px';
-          nameEl.style.fontWeight = '600';
-          nameEl.textContent = t.name;
-          const valEl = document.createElement('span');
-          valEl.className = 'badge tabular';
-          valEl.textContent = '測試中…';
-          head.appendChild(nameEl);
-          head.appendChild(valEl);
-
-          const track = document.createElement('div');
-          track.className = 'ping-bar-track';
-          const fill = document.createElement('div');
-          fill.className = 'ping-bar-fill';
-          track.appendChild(fill);
-
-          row.appendChild(head);
-          row.appendChild(track);
-          return row;
+          return el('div', { className: 'ping-row', 'data-ping-id': t.id }, [
+            el('div', { className: 'row' }, [
+              el('span', { style: { fontSize: '12.5px', fontWeight: '600' }, textContent: t.name }),
+              el('span', { className: 'badge tabular', textContent: '測試中…' })
+            ]),
+            el('div', { className: 'ping-bar-track' }, [
+              el('div', { className: 'ping-bar-fill' })
+            ])
+          ]);
         });
         dom.pingList.replaceChildren.apply(dom.pingList, nodes);
       }
 
-      async function runPingTests() {
+      async function runEndpointPings(myRunId) {
         renderPingPlaceholder();
+        dom.routeBadge.textContent = '測試中…';
+        dom.routeBadge.className = 'badge';
+        state.endpoints = {};
+
         await Promise.all(PING_TARGETS.map(async function (t) {
           const row = dom.pingList.querySelector('[data-ping-id="' + t.id + '"]');
           if (!row) return;
           const badge = row.querySelector('.badge');
           const fill = row.querySelector('.ping-bar-fill');
           const sep = t.url.indexOf('?') === -1 ? '?' : '&';
-          const probeUrl = t.url + sep + '_ts=' + Date.now();
-
           const t0 = performance.now();
           try {
-            const res = await fetchWithTimeout(probeUrl, null, 5500);
-            const ms = Math.round(performance.now() - t0);
+            const res = await fetchWithTimeout(t.url + sep + '_ts=' + Date.now(), null, 5500);
+            if (myRunId !== state.runId) return;
             if (!res.ok) throw new Error('HTTP ' + res.status);
+            const ms = Math.max(1, Math.round(performance.now() - t0));
+            state.endpoints[t.id] = { ok: true, ms: ms };
             badge.textContent = ms + ' ms';
-            const pct = Math.min(100, Math.max(8, Math.round((ms / 500) * 100)));
-            fill.style.width = pct + '%';
+            fill.style.width = Math.min(100, Math.max(8, Math.round((ms / 480) * 100))) + '%';
             if (ms < 140) {
               badge.className = 'badge badge-ok tabular';
               fill.style.background = 'var(--ok)';
@@ -816,41 +1728,262 @@
               fill.style.background = 'var(--danger)';
             }
           } catch (_) {
-            badge.textContent = '逾時／阻擋';
+            if (myRunId !== state.runId) return;
+            state.endpoints[t.id] = { ok: false, ms: null };
+            badge.textContent = '逾時/阻擋';
             badge.className = 'badge badge-err';
             fill.style.width = '100%';
             fill.style.background = 'var(--danger)';
           }
         }));
+
+        if (myRunId !== state.runId) return false;
+        const hk = state.endpoints.hko && state.endpoints.hko.ms;
+        const ovArr = [state.endpoints.gg && state.endpoints.gg.ms, state.endpoints.gh && state.endpoints.gh.ms].filter(Number.isFinite);
+        const ov = avgOf(ovArr);
+        if (hk !== null && ov !== null && hk < 130 && ov > 280) {
+          dom.routeBadge.textContent = '本地快 / 海外慢';
+          dom.routeBadge.className = 'badge badge-warn';
+        } else if (hk !== null || ov !== null) {
+          dom.routeBadge.textContent = '本地 ' + fmtMs(hk) + ' · 海外 ' + fmtMs(ov);
+          dom.routeBadge.className = 'badge badge-ok';
+        } else {
+          dom.routeBadge.textContent = '全部逾時';
+          dom.routeBadge.className = 'badge badge-err';
+        }
+        return true;
       }
 
-      async function runSpeedTest() {
-        if (state.speedBusy) return;
-        state.speedBusy = true;
-        dom.speedTestBtn.disabled = true;
-        dom.speedVal.textContent = '下載測速中…';
-        dom.speedDetail.textContent = '正在從 Cloudflare 邊緣節點拉取 2MB 樣本…';
-        const bytesTarget = 2000000;
-        try {
-          const t0 = performance.now();
-          const res = await fetchWithTimeout('https://speed.cloudflare.com/__down?bytes=' + bytesTarget + '&_ts=' + Date.now(), null, 15000);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const buf = await res.arrayBuffer();
-          const sec = Math.max(0.05, (performance.now() - t0) / 1000);
-          const mbps = (buf.byteLength * 8) / (sec * 1000000);
-          dom.speedVal.textContent = mbps.toFixed(1) + ' Mbps';
-          dom.speedDetail.textContent = '下載 ' + (buf.byteLength / 1000000).toFixed(2) + ' MB · 耗時 ' + sec.toFixed(2) + ' 秒（單連線參考值）';
-          showToast('測速完成：' + mbps.toFixed(1) + ' Mbps', 'success');
-        } catch (err) {
-          dom.speedVal.textContent = '測速失敗';
-          dom.speedDetail.textContent = '無法連到 Cloudflare 測速端點（可能網絡封鎖或逾時）';
-          showToast('測速失敗，請檢查網絡', 'error');
-        } finally {
-          state.speedBusy = false;
-          dom.speedTestBtn.disabled = false;
+      /* =====================================================================
+         8. Step 4 & 5：下行＋上行雙向測速 & Bufferbloat 負載延遲
+         ===================================================================== */
+      function buildIncompressiblePayload(byteLen) {
+        const buf = new Uint8Array(byteLen);
+        let x = 0x12345678;
+        for (let i = 0; i < byteLen; i++) {
+          x ^= x << 13;
+          x ^= x >>> 17;
+          x ^= x << 5;
+          buf[i] = x & 0xFF;
+        }
+        return buf;
+      }
+
+      function createLoadedPingRunner(myRunId) {
+        let stop = false;
+        const vals = [];
+        const loopPromise = (async function () {
+          while (!stop && myRunId === state.runId && vals.length < 8) {
+            const res = await probeOnce(state.probeUrl, 3000);
+            if (myRunId !== state.runId) break;
+            if (res.ok && Number.isFinite(res.ms)) vals.push(res.ms);
+            if (!stop) await sleep(180);
+          }
+        })();
+        return {
+          stopAndGet: async function () {
+            stop = true;
+            await Promise.race([loopPromise, sleep(450)]);
+            return vals;
+          }
+        };
+      }
+
+      function updateBufferbloatUI() {
+        const idle = state.stability.median;
+        const dlMed = state.bufferbloat.dlMedian;
+        const ulMed = state.bufferbloat.ulMedian;
+
+        dom.bbIdleVal.textContent = fmtMs(idle);
+        dom.bbDlVal.textContent = dlMed !== null ? (dlMed + ' ms') : '—';
+        dom.bbUlVal.textContent = ulMed !== null ? (ulMed + ' ms') : '—';
+
+        if (idle === null || (dlMed === null && ulMed === null)) {
+          state.bufferbloat.dlDelta = null;
+          state.bufferbloat.ulDelta = null;
+          state.bufferbloat.grade = '';
+          state.bufferbloat.tone = '';
+          dom.bbDeltaVal.textContent = '—';
+          dom.bbBadge.textContent = '未完成比較';
+          dom.bbBadge.className = 'badge';
+          return;
+        }
+
+        const dlDelta = dlMed !== null ? Math.max(0, dlMed - idle) : null;
+        const ulDelta = ulMed !== null ? Math.max(0, ulMed - idle) : null;
+        state.bufferbloat.dlDelta = dlDelta;
+        state.bufferbloat.ulDelta = ulDelta;
+        const worstDelta = Math.max(dlDelta || 0, ulDelta || 0);
+        dom.bbDeltaVal.textContent = '最高 +' + worstDelta + ' ms';
+
+        if (worstDelta < 20) {
+          state.bufferbloat.grade = 'A+';
+          state.bufferbloat.tone = 'ok';
+          dom.bbBadge.textContent = 'Bufferbloat A+ 優秀';
+          dom.bbBadge.className = 'badge badge-ok';
+          dom.bbNote.textContent = '傳輸期間延遲幾乎冇升幅，Router 佇列管理非常穩定。';
+        } else if (worstDelta < 50) {
+          state.bufferbloat.grade = 'A';
+          state.bufferbloat.tone = 'ok';
+          dom.bbBadge.textContent = 'Bufferbloat A 良好';
+          dom.bbBadge.className = 'badge badge-ok';
+          dom.bbNote.textContent = '負載延遲升幅輕微（+' + worstDelta + 'ms），正常睇片打機非常順暢。';
+        } else if (worstDelta < 120) {
+          state.bufferbloat.grade = 'B';
+          state.bufferbloat.tone = 'warn';
+          dom.bbBadge.textContent = 'Bufferbloat B 輕微';
+          dom.bbBadge.className = 'badge badge-warn';
+          dom.bbNote.textContent = '下載／上行時延遲升高 +' + worstDelta + 'ms，大檔傳輸時開網頁會微窒。';
+        } else if (worstDelta < 250) {
+          state.bufferbloat.grade = 'C';
+          state.bufferbloat.tone = 'warn';
+          dom.bbBadge.textContent = 'Bufferbloat C 偏高';
+          dom.bbBadge.className = 'badge badge-warn';
+          dom.bbNote.textContent = '負載延遲升幅達 +' + worstDelta + 'ms，屋企有人下載或 Router 處理排隊開始吃力。';
+        } else {
+          state.bufferbloat.grade = 'D';
+          state.bufferbloat.tone = 'err';
+          dom.bbBadge.textContent = 'Bufferbloat D 嚴重';
+          dom.bbBadge.className = 'badge badge-err';
+          dom.bbNote.textContent = '負載下延遲暴升 +' + worstDelta + 'ms，高機會係 Router 排隊塞死或頻寬被完全搶爆！';
         }
       }
 
+      async function runDownloadTest(bytesTarget, myRunId) {
+        dom.dlVal.textContent = '下載測試中…';
+        dom.dlDetail.textContent = '拉取 ' + (bytesTarget / 1000000).toFixed(1) + ' MB 並同步測負載延遲…';
+        state.speed.dlMbps = null;
+        state.speed.dlErr = '';
+
+        const pingRunner = createLoadedPingRunner(myRunId);
+        const t0 = performance.now();
+        let tFirst = 0;
+        let received = 0;
+
+        try {
+          const res = await fetchWithTimeout(
+            'https://speed.cloudflare.com/__down?bytes=' + bytesTarget + '&_ts=' + Date.now(),
+            null,
+            22000
+          );
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          if (res.body && typeof res.body.getReader === 'function') {
+            const reader = res.body.getReader();
+            while (true) {
+              if (myRunId !== state.runId) {
+                try { reader.cancel(); } catch (_) {}
+                return false;
+              }
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              if (!tFirst) tFirst = performance.now();
+              received += chunk.value.byteLength;
+              const elapsed = (performance.now() - tFirst) / 1000;
+              if (elapsed > 0.12) {
+                dom.dlVal.textContent = ((received * 8) / (elapsed * 1000000)).toFixed(1) + ' Mbps';
+              }
+              setProgress(45 + Math.round((received / bytesTarget) * 24), '步驟 4/6：下行測速 + 負載 Ping（' + (received / 1000000).toFixed(1) + ' / ' + (bytesTarget / 1000000).toFixed(1) + ' MB）');
+            }
+          } else {
+            const buf = await res.arrayBuffer();
+            received = buf.byteLength;
+          }
+
+          const endT = performance.now();
+          const sec = (tFirst > 0 && (endT - tFirst) >= 150) ? ((endT - tFirst) / 1000) : Math.max(0.05, (endT - t0) / 1000);
+          const mbps = (received * 8) / (sec * 1000000);
+          state.speed.dlMbps = mbps;
+          state.speed.dlBytes = received;
+          state.speed.dlSec = sec;
+
+          dom.dlVal.textContent = fmtMbps(mbps);
+          dom.dlDetail.textContent = '已收 ' + (received / 1000000).toFixed(2) + ' MB · ' + sec.toFixed(2) + 's';
+        } catch (err) {
+          if (myRunId !== state.runId) return false;
+          state.speed.dlErr = (err && err.name === 'AbortError') ? '下載逾時' : '下載端點連線失敗';
+          dom.dlVal.textContent = '測試失敗';
+          dom.dlDetail.textContent = state.speed.dlErr;
+        } finally {
+          const loaded = await pingRunner.stopAndGet();
+          if (myRunId === state.runId) {
+            state.bufferbloat.dlMedian = medianOf(loaded);
+            state.bufferbloat.dlCount = loaded.length;
+            updateBufferbloatUI();
+          }
+        }
+        return state.speed.dlMbps !== null;
+      }
+
+      async function runUploadTest(bytesTarget, myRunId) {
+        dom.ulVal.textContent = '上行測試中…';
+        dom.ulDetail.textContent = '上載 ' + (bytesTarget / 1048576).toFixed(1) + ' MB 並同步測負載延遲…';
+        state.speed.ulMbps = null;
+        state.speed.ulErr = '';
+
+        const payload = buildIncompressiblePayload(bytesTarget);
+        const blob = new Blob([payload], { type: 'application/octet-stream' });
+        const pingRunner = createLoadedPingRunner(myRunId);
+
+        try {
+          const result = await new Promise(function (resolve, reject) {
+            const xhr = new XMLHttpRequest();
+            state.activeXhr = xhr;
+            xhr.open('POST', 'https://speed.cloudflare.com/__up?_ts=' + Date.now(), true);
+            xhr.timeout = 22000;
+            const tStart = performance.now();
+            let tProgressStart = 0;
+
+            xhr.upload.onprogress = function (e) {
+              if (!e.lengthComputable || myRunId !== state.runId) return;
+              if (!tProgressStart && e.loaded > 0) tProgressStart = performance.now();
+              const elapsed = tProgressStart ? ((performance.now() - tProgressStart) / 1000) : 0;
+              if (elapsed > 0.15) {
+                dom.ulVal.textContent = ((e.loaded * 8) / (elapsed * 1000000)).toFixed(1) + ' Mbps';
+              }
+              setProgress(70 + Math.round((e.loaded / e.total) * 18), '步驟 5/6：上行測速 + 負載 Ping（' + Math.round((e.loaded / e.total) * 100) + '%）');
+            };
+            xhr.onload = function () {
+              state.activeXhr = null;
+              if (xhr.status >= 200 && xhr.status < 300) {
+                const sec = Math.max(0.05, (performance.now() - tStart) / 1000);
+                resolve({ bytes: bytesTarget, sec: sec });
+              } else {
+                reject(new Error('HTTP ' + xhr.status));
+              }
+            };
+            xhr.onerror = function () { state.activeXhr = null; reject(new Error('上載連線失敗')); };
+            xhr.ontimeout = function () { state.activeXhr = null; reject(new Error('上載逾時')); };
+            xhr.onabort = function () { state.activeXhr = null; reject(new Error('ABORT')); };
+            xhr.send(blob);
+          });
+
+          if (myRunId !== state.runId) return false;
+          const mbps = (result.bytes * 8) / (result.sec * 1000000);
+          state.speed.ulMbps = mbps;
+          state.speed.ulBytes = result.bytes;
+          state.speed.ulSec = result.sec;
+          dom.ulVal.textContent = fmtMbps(mbps);
+          dom.ulDetail.textContent = '已送 ' + (result.bytes / 1048576).toFixed(2) + ' MB · ' + result.sec.toFixed(2) + 's';
+        } catch (err) {
+          if (myRunId !== state.runId || (err && err.message === 'ABORT')) return false;
+          state.speed.ulErr = (err && err.message) ? err.message : '上行測試失敗';
+          dom.ulVal.textContent = '測試失敗';
+          dom.ulDetail.textContent = state.speed.ulErr;
+        } finally {
+          const loaded = await pingRunner.stopAndGet();
+          if (myRunId === state.runId) {
+            state.bufferbloat.ulMedian = medianOf(loaded);
+            state.bufferbloat.ulCount = loaded.length;
+            updateBufferbloatUI();
+          }
+        }
+        return state.speed.ulMbps !== null;
+      }
+
+      /* =====================================================================
+         9. Step 6：DoH DNS 解析對照（Cloudflare vs Google）
+         ===================================================================== */
       function sanitizeDomain(raw) {
         let s = String(raw || '').trim().toLowerCase();
         s = s.replace(/^https?:\/\//, '').split('/')[0].split('?')[0].trim();
@@ -861,60 +1994,36 @@
         if (result.error) {
           metaEl.textContent = '失敗';
           metaEl.className = 'badge badge-err';
-          const li = document.createElement('li');
-          li.className = 'record-item';
-          li.textContent = result.error;
-          ulEl.replaceChildren(li);
+          ulEl.replaceChildren(el('li', { className: 'record-item', textContent: result.error }));
           return [];
         }
-
         const statusName = DNS_STATUS_MAP[result.status] || ('RCODE ' + result.status);
-        const adTag = result.ad ? ' · DNSSEC✓' : '';
-        metaEl.textContent = statusName + ' · ' + result.ms + 'ms' + adTag;
+        metaEl.textContent = statusName + ' · ' + result.ms + 'ms' + (result.ad ? ' · DNSSEC✓' : '');
         metaEl.className = 'badge tabular ' + (result.status === 0 ? 'badge-ok' : 'badge-warn');
 
         const answers = result.answers || [];
         if (!answers.length) {
-          const li = document.createElement('li');
-          li.className = 'record-item';
-          li.textContent = '無此類型記錄（可能只有其他類型記錄或不存在）';
-          ulEl.replaceChildren(li);
+          ulEl.replaceChildren(el('li', { className: 'record-item', textContent: '無此類型記錄' }));
           return [];
         }
 
-        const items = answers.map(function (ans) {
-          const li = document.createElement('li');
-          li.className = 'record-item mono';
-
-          const left = document.createElement('div');
-          left.style.minWidth = '0';
-          left.style.flex = '1';
-          const val = document.createElement('div');
-          val.style.fontWeight = '700';
-          val.textContent = ans.data;
-          const ttl = document.createElement('div');
-          ttl.style.fontSize = '10.5px';
-          ttl.style.color = 'var(--text-subtle)';
-          ttl.textContent = 'TTL ' + ans.TTL + 's';
-          left.appendChild(val);
-          left.appendChild(ttl);
-
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'btn btn-sm';
-          copyBtn.style.minHeight = '26px';
-          copyBtn.style.padding = '0 7px';
-          copyBtn.textContent = '複製';
-          copyBtn.addEventListener('click', function () {
-            if (copyTextSafe(ans.data)) showToast('已複製記錄', 'success');
-          });
-
-          li.appendChild(left);
-          li.appendChild(copyBtn);
-          return li;
+        const nodes = answers.map(function (ans) {
+          return el('li', { className: 'record-item mono' }, [
+            el('div', { style: { minWidth: '0', flex: '1' } }, [
+              el('div', { style: { fontWeight: '700' }, textContent: ans.data }),
+              el('div', { style: { fontSize: '10.5px', color: 'var(--text-subtle)' }, textContent: 'TTL ' + ans.TTL + 's' })
+            ]),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              textContent: '複製',
+              onClick: function () {
+                if (copyTextSafe(ans.data)) showToast('已複製 DNS 記錄', 'success');
+              }
+            })
+          ]);
         });
-
-        ulEl.replaceChildren.apply(ulEl, items);
+        ulEl.replaceChildren.apply(ulEl, nodes);
         return answers.map(function (a) { return String(a.data).replace(/\.$/, ''); }).sort();
       }
 
@@ -925,23 +2034,18 @@
           const ms = Math.round(performance.now() - t0);
           if (!res.ok) return { error: 'HTTP ' + res.status };
           const j = await res.json();
-          return {
-            status: j.Status,
-            ad: Boolean(j.AD),
-            ms: ms,
-            answers: Array.isArray(j.Answer) ? j.Answer : []
-          };
-        } catch (err) {
+          return { status: j.Status, ad: Boolean(j.AD), ms: ms, answers: Array.isArray(j.Answer) ? j.Answer : [] };
+        } catch (_) {
           return { error: '連線逾時或被網絡阻擋' };
         }
       }
 
-      async function runDnsLookup() {
+      async function runDnsLookup(myRunId) {
         const domain = sanitizeDomain(dom.dnsDomainInput.value);
         const type = dom.dnsTypeSelect.value;
         if (!domain || domain.indexOf('.') === -1) {
           showToast('請輸入有效域名，例如 github.com', 'error');
-          return;
+          return false;
         }
         dom.dnsDomainInput.value = domain;
         dom.dnsQueryBtn.disabled = true;
@@ -952,41 +2056,391 @@
         dom.dnsDiffNotice.classList.add('hidden');
 
         try {
-          const cfUrl = 'https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(domain) + '&type=' + encodeURIComponent(type);
-          const ggUrl = 'https://dns.google/resolve?name=' + encodeURIComponent(domain) + '&type=' + encodeURIComponent(type);
           const results = await Promise.all([
-            querySingleDoh(cfUrl, { Accept: 'application/dns-json' }),
-            querySingleDoh(ggUrl, null)
+            querySingleDoh('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(domain) + '&type=' + encodeURIComponent(type), { Accept: 'application/dns-json' }),
+            querySingleDoh('https://dns.google/resolve?name=' + encodeURIComponent(domain) + '&type=' + encodeURIComponent(type), null)
           ]);
+          if (myRunId !== undefined && myRunId !== state.runId) return false;
 
           const cfVals = renderDnsList(dom.cfDnsList, dom.cfDnsMeta, results[0]);
           const ggVals = renderDnsList(dom.ggDnsList, dom.ggDnsMeta, results[1]);
 
-          if (!results[0].error && !results[1].error) {
-            const same = cfVals.join('|') === ggVals.join('|');
-            if (same && cfVals.length > 0) {
-              dom.dnsDiffNotice.className = 'notice notice-ok';
-              dom.dnsDiffNotice.textContent = '兩間公共 DNS 返回嘅結果完全一致 ✓';
-              dom.dnsDiffNotice.classList.remove('hidden');
-            } else if (!same && (cfVals.length > 0 || ggVals.length > 0)) {
-              dom.dnsDiffNotice.className = 'notice notice-warn';
-              dom.dnsDiffNotice.textContent = '留意：Cloudflare 同 Google 返回結果唔同（大型網站可能係 CDN 地區分流；若係奇怪內網 IP 則可能遭 DNS 干擾）。';
-              dom.dnsDiffNotice.classList.remove('hidden');
-            }
+          const cfOk = !results[0].error;
+          const ggOk = !results[1].error;
+          const same = cfOk && ggOk && cfVals.join('|') === ggVals.join('|');
+          state.dns = { domain: domain, diff: cfOk && ggOk && !same && (cfVals.length > 0 || ggVals.length > 0), cfOk: cfOk, ggOk: ggOk };
+
+          if (same && cfVals.length > 0) {
+            dom.dnsDiffNotice.className = 'notice notice-ok';
+            dom.dnsDiffNotice.textContent = '兩間公共 DNS 返回嘅結果完全一致 ✓';
+            dom.dnsDiffNotice.classList.remove('hidden');
+          } else if (state.dns.diff) {
+            dom.dnsDiffNotice.className = 'notice notice-warn';
+            dom.dnsDiffNotice.textContent = '留意：Cloudflare 同 Google 返回結果唔同（大型網站可能係 CDN 地區分流；若出現奇怪 IP 則可能遭 DNS 干擾）。';
+            dom.dnsDiffNotice.classList.remove('hidden');
           }
+          return cfOk || ggOk;
         } finally {
           dom.dnsQueryBtn.disabled = false;
         }
       }
 
-      async function runAllChecks() {
-        dom.recheckAllBtn.disabled = true;
-        updateOnlineInfo();
-        await Promise.all([detectIpsAndIsp(), runPingTests(), runDnsLookup()]);
-        dom.lastCheckLabel.textContent = nowLabel();
-        dom.recheckAllBtn.disabled = false;
+      /* =====================================================================
+         10. 自動斷症引擎（綜合 6 項數據寫出白話結論）
+         ===================================================================== */
+      function evaluateDiagnosis() {
+        const findings = [];
+        let worst = 'ok'; // 'ok' | 'warn' | 'err'
+
+        function add(level, text) {
+          findings.push({ level: level, text: text });
+          if (level === 'err') worst = 'err';
+          else if (level === 'warn' && worst === 'ok') worst = 'warn';
+        }
+
+        if (navigator.onLine === false || (!state.net.ipv4 && !state.net.ipv6)) {
+          add('err', '目前冇有效外網連線，請先檢查 Wi-Fi / 飛航模式 / Router 電源。');
+        }
+        if (state.net.vpnSuspected) {
+          add('warn', 'VPN / 私密轉送 / 跨區繞路警告：' + state.net.vpnReasons[0] + '。建議先關 VPN 同 Safari「私密轉送」再重測做基準。');
+        }
+        if (state.stability.lossPct !== null && state.stability.lossPct >= 10) {
+          add('err', '掉包嚴重（' + state.stability.lossPct + '%）：極高機會係 Wi-Fi 訊號太弱、隔牆干擾或 2.4GHz 塞頻道。');
+        } else if (state.stability.jitter !== null && state.stability.jitter >= 30) {
+          add('warn', 'Jitter 抖動偏高（' + state.stability.jitter + ' ms）：睇片或打機易窒，常見原因係 Wi-Fi 干擾或誤連 2.4GHz。');
+        }
+        const worstBb = Math.max(state.bufferbloat.dlDelta || 0, state.bufferbloat.ulDelta || 0);
+        if (state.bufferbloat.grade === 'D' || state.bufferbloat.grade === 'C') {
+          add(state.bufferbloat.grade === 'D' ? 'err' : 'warn', '負載延遲升幅高達 +' + worstBb + ' ms（' + state.bufferbloat.grade + ' 級）：有人正下載大檔／備份搶頻寬，或屋企 Router 佇列處理較弱。');
+        }
+
+        const hkMs = state.endpoints.hko && state.endpoints.hko.ms;
+        const ovArr = [state.endpoints.gg && state.endpoints.gg.ms, state.endpoints.gh && state.endpoints.gh.ms].filter(Number.isFinite);
+        const ovMs = avgOf(ovArr);
+        if (hkMs !== null && ovMs !== null && hkMs < 130 && ovMs > 280 && !state.net.vpnSuspected) {
+          add('warn', '香港本地快（' + hkMs + ' ms）但海外慢（約 ' + ovMs + ' ms）：通常係寬頻商 ISP 出海路線繁忙，可以轉 5G 對照。');
+        }
+
+        if (state.dns.diff) {
+          add('warn', 'DoH DNS 結果唔一致：若唔係 CDN 地區分流，有機會係路由器或電訊商改咗 DNS 解析。');
+        } else if (!state.dns.cfOk && !state.dns.ggOk && state.hasFullRun) {
+          add('warn', '兩間公共 DoH DNS 都連唔到，可能防火牆封鎖咗加密 DNS。');
+        }
+
+        if (state.speed.dlMbps !== null && state.speed.dlMbps < 20) {
+          add('warn', '下行速度偏慢（' + state.speed.dlMbps.toFixed(1) + ' Mbps）：試下企近 Router 1–2 米重測，同現有結果存快照做 A/B 對比。');
+        }
+        if (state.speed.ulMbps !== null && state.speed.ulMbps < 8) {
+          add('warn', '上行速度偏慢（' + state.speed.ulMbps.toFixed(1) + ' Mbps）：Send 相、視像通話或雲端備份可能會明顯卡住。');
+        }
+
+        if (!findings.length) {
+          if (state.hasFullRun) {
+            add('ok', '直連路線、穩定度、上下行網速同負載延遲都表現健康 ✓。如果你依然覺得個別房慢，請行去該位置再測一次存快照對比！');
+          } else {
+            add('ok', '基本連線正常，撳「一鍵全面體檢」即可測埋 Jitter 抖動、掉包、上下行速度同 Bufferbloat。');
+          }
+        }
+
+        dom.verdictCard.className = 'card verdict-card tone-' + worst;
+        if (worst === 'err') {
+          dom.verdictBadge.textContent = '發現明顯異常';
+          dom.verdictBadge.className = 'badge badge-err';
+          dom.verdictHeadline.textContent = '搵到 ' + findings.length + ' 個重點異常，睇落似連線／訊號瓶頸';
+        } else if (worst === 'warn') {
+          dom.verdictBadge.textContent = '建議排查';
+          dom.verdictBadge.className = 'badge badge-warn';
+          dom.verdictHeadline.textContent = '偵測到 ' + findings.length + ' 項留意位，按下面優先次序試就會捉到元兇';
+        } else {
+          dom.verdictBadge.textContent = state.hasFullRun ? '體檢過關 ✓' : '初步正常';
+          dom.verdictBadge.className = 'badge badge-ok';
+          dom.verdictHeadline.textContent = state.hasFullRun ? '成條網絡目前好健康，未見 VPN / 掉包 / 搶頻寬異常' : '基本路線就緒，可以隨時行一鍵全面體檢';
+        }
+
+        const listNodes = findings.map(function (f) {
+          const color = f.level === 'err' ? 'var(--danger)' : (f.level === 'warn' ? 'var(--warn)' : 'var(--ok)');
+          return el('li', { className: 'verdict-item' }, [
+            el('span', { className: 'verdict-dot', style: { background: color } }),
+            el('span', { textContent: f.text })
+          ]);
+        });
+        dom.verdictList.replaceChildren.apply(dom.verdictList, listNodes);
       }
 
+      /* =====================================================================
+         11. A / B 快照對比表（localStorage）
+         ===================================================================== */
+      function loadSnapshots() {
+        try {
+          const raw = localStorage.getItem(SNAP_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function persistSnapshots() {
+        try { localStorage.setItem(SNAP_KEY, JSON.stringify(state.snapshots)); } catch (_) {}
+      }
+
+      function captureSnapshot() {
+        const label = dom.snapLabelInput.value.trim() || ('測試 ' + nowTimeStr());
+        const hkMs = state.endpoints.hko && state.endpoints.hko.ms;
+        const ovArr = [state.endpoints.gg && state.endpoints.gg.ms, state.endpoints.gh && state.endpoints.gh.ms].filter(Number.isFinite);
+        const snap = {
+          id: 's_' + Date.now(),
+          ts: Date.now(),
+          timeStr: nowTimeStr(),
+          label: label,
+          modeLabel: SIZE_PRESETS[state.sizeMode].label,
+          ipv4: state.net.ipv4,
+          isp: state.net.isp,
+          colo: state.net.colo,
+          loc: state.net.loc,
+          vpnSuspected: state.net.vpnSuspected,
+          idleMedian: state.stability.median,
+          idleJitter: state.stability.jitter,
+          lossPct: state.stability.lossPct,
+          dlMbps: state.speed.dlMbps !== null ? Number(state.speed.dlMbps.toFixed(1)) : null,
+          ulMbps: state.speed.ulMbps !== null ? Number(state.speed.ulMbps.toFixed(1)) : null,
+          bbDelta: (state.bufferbloat.dlDelta !== null || state.bufferbloat.ulDelta !== null)
+            ? Math.max(state.bufferbloat.dlDelta || 0, state.bufferbloat.ulDelta || 0)
+            : null,
+          bbGrade: state.bufferbloat.grade,
+          hkPingMs: hkMs,
+          ovPingMs: avgOf(ovArr)
+        };
+        state.snapshots.unshift(snap);
+        if (state.snapshots.length > MAX_SNAPS) state.snapshots.length = MAX_SNAPS;
+        persistSnapshots();
+        dom.snapLabelInput.value = '';
+        renderSnapshotsUI();
+        showToast('已儲存快照：' + label, 'success');
+      }
+
+      function fmtDiffNum(a, b, unit, higherIsBetter) {
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return { text: '—', cls: 'diff-neutral' };
+        const diff = b - a;
+        if (Math.abs(diff) < 0.05) return { text: '相同', cls: 'diff-neutral' };
+        const sign = diff > 0 ? '+' : '';
+        const pct = a > 0 ? (' (' + sign + Math.round((diff / a) * 100) + '%)') : '';
+        const text = sign + (Number.isInteger(diff) ? diff : diff.toFixed(1)) + unit + pct;
+        const good = higherIsBetter ? (diff > 0) : (diff < 0);
+        return { text: text, cls: good ? 'diff-good' : 'diff-bad' };
+      }
+
+      function renderSnapComparison() {
+        const list = state.snapshots;
+        if (list.length < 2) {
+          dom.snapCompareWrap.classList.add('hidden');
+          return;
+        }
+        dom.snapCompareWrap.classList.remove('hidden');
+
+        const aId = dom.snapSelectA.value || list[1].id;
+        const bId = dom.snapSelectB.value || list[0].id;
+        const a = list.find(function (x) { return x.id === aId; }) || list[1];
+        const b = list.find(function (x) { return x.id === bId; }) || list[0];
+
+        const rows = [
+          { name: '下行速度', va: fmtMbps(a.dlMbps), vb: fmtMbps(b.dlMbps), d: fmtDiffNum(a.dlMbps, b.dlMbps, ' Mbps', true) },
+          { name: '上行速度', va: fmtMbps(a.ulMbps), vb: fmtMbps(b.ulMbps), d: fmtDiffNum(a.ulMbps, b.ulMbps, ' Mbps', true) },
+          { name: '閒置延遲', va: fmtMs(a.idleMedian), vb: fmtMs(b.idleMedian), d: fmtDiffNum(a.idleMedian, b.idleMedian, 'ms', false) },
+          { name: 'Jitter 抖動', va: fmtMs(a.idleJitter), vb: fmtMs(b.idleJitter), d: fmtDiffNum(a.idleJitter, b.idleJitter, 'ms', false) },
+          { name: '掉包率', va: fmtPct(a.lossPct), vb: fmtPct(b.lossPct), d: fmtDiffNum(a.lossPct, b.lossPct, '%', false) },
+          { name: '負載升幅', va: a.bbDelta !== null ? ('+' + a.bbDelta + 'ms ' + (a.bbGrade || '')) : '—', vb: b.bbDelta !== null ? ('+' + b.bbDelta + 'ms ' + (b.bbGrade || '')) : '—', d: fmtDiffNum(a.bbDelta, b.bbDelta, 'ms', false) },
+          { name: '節點 / 地區', va: (a.colo || '—') + (a.vpnSuspected ? ' (疑VPN)' : ''), vb: (b.colo || '—') + (b.vpnSuspected ? ' (疑VPN)' : ''), d: { text: a.colo === b.colo ? '相同' : '已轉節點', cls: a.colo === b.colo ? 'diff-neutral' : 'diff-bad' } },
+          { name: '出口 IPv4', va: a.ipv4 || '—', vb: b.ipv4 || '—', d: { text: a.ipv4 === b.ipv4 ? '相同' : '已轉 IP', cls: a.ipv4 === b.ipv4 ? 'diff-neutral' : 'diff-bad' } }
+        ];
+
+        dom.snapTableBody.replaceChildren.apply(dom.snapTableBody, rows.map(function (r) {
+          return el('tr', null, [
+            el('td', { style: { fontWeight: '600' }, textContent: r.name }),
+            el('td', { className: 'tabular', textContent: r.va }),
+            el('td', { className: 'tabular', textContent: r.vb }),
+            el('td', { className: 'tabular ' + r.d.cls, textContent: r.d.text })
+          ]);
+        }));
+
+        // 智能 A vs B 比較句
+        let tip = '';
+        let isWarn = false;
+        if (a.ipv4 && b.ipv4 && a.ipv4 !== b.ipv4) {
+          tip = '出口 IP 已唔同（可能切換咗 VPN／私密轉送／5G），差異主要嚟自唔同線路。';
+          isWarn = true;
+        } else if (Number.isFinite(a.dlMbps) && Number.isFinite(b.dlMbps) && a.dlMbps > 0) {
+          const dropPct = Math.round(((b.dlMbps - a.dlMbps) / a.dlMbps) * 100);
+          if (dropPct <= -45) {
+            tip = 'B 比 A 慢咗 ' + Math.abs(dropPct) + '%（同一出口 IP）— 高機會係距離 Router 太遠／牆壁阻擋／誤連 2.4GHz！';
+            isWarn = true;
+          } else if (dropPct >= 45) {
+            tip = 'B 比 A 快咗 ' + dropPct + '%（同一出口 IP）— 喺 B 位明顯接收更佳！';
+          } else {
+            tip = '兩邊速度相差喺正常浮動範圍內（' + (dropPct >= 0 ? '+' : '') + dropPct + '%）。';
+          }
+        } else {
+          tip = '已並列 A / B 數據供參考。';
+        }
+        dom.snapVerdict.textContent = tip;
+        dom.snapVerdict.className = 'notice ' + (isWarn ? 'notice-warn' : 'notice-ok');
+        dom.snapVerdict.classList.remove('hidden');
+      }
+
+      function renderSnapshotsUI() {
+        const list = state.snapshots;
+        dom.snapCountBadge.textContent = list.length + ' 筆紀錄';
+        dom.exportSnapBtn.disabled = list.length === 0;
+        dom.clearSnapBtn.disabled = list.length === 0;
+
+        const prevA = dom.snapSelectA.value;
+        const prevB = dom.snapSelectB.value;
+        const makeOpts = function () {
+          return list.map(function (s) {
+            return el('option', { value: s.id, textContent: s.label + ' (' + s.timeStr + ' · ' + fmtMbps(s.dlMbps) + ')' });
+          });
+        };
+        dom.snapSelectA.replaceChildren.apply(dom.snapSelectA, makeOpts());
+        dom.snapSelectB.replaceChildren.apply(dom.snapSelectB, makeOpts());
+        if (list.length >= 2) {
+          dom.snapSelectA.value = list.some(function (x) { return x.id === prevA; }) ? prevA : list[1].id;
+          dom.snapSelectB.value = list.some(function (x) { return x.id === prevB; }) ? prevB : list[0].id;
+        }
+
+        renderSnapComparison();
+
+        if (!list.length) {
+          dom.snapListWrap.replaceChildren(
+            el('div', { style: { fontSize: '12px', color: 'var(--text-subtle)' }, textContent: '跑完「一鍵全面體檢」後可撳「存為快照」，比較廳 vs 睡房／開關 VPN／5G 嘅實際差距。' })
+          );
+          return;
+        }
+
+        const itemNodes = list.map(function (s) {
+          return el('div', { className: 'snap-item' }, [
+            el('div', { style: { minWidth: '0', flex: '1' } }, [
+              el('div', { style: { fontWeight: '700' }, textContent: s.label + ' · ' + s.timeStr }),
+              el('div', {
+                className: 'tabular',
+                style: { fontSize: '11px', color: 'var(--text-subtle)' },
+                textContent: '↓' + fmtMbps(s.dlMbps) + ' ↑' + fmtMbps(s.ulMbps) + ' · Ping ' + fmtMs(s.idleMedian) + ' · Jitter ' + fmtMs(s.idleJitter) + ' · ' + (s.colo || '—')
+              })
+            ]),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              textContent: '刪',
+              'aria-label': '刪除快照 ' + s.label,
+              onClick: function () {
+                state.snapshots = state.snapshots.filter(function (x) { return x.id !== s.id; });
+                persistSnapshots();
+                renderSnapshotsUI();
+              }
+            })
+          ]);
+        });
+        dom.snapListWrap.replaceChildren.apply(dom.snapListWrap, itemNodes);
+      }
+
+      /* =====================================================================
+         12. 主控流程：一鍵全面體檢 + 啟動輕量檢測
+         ===================================================================== */
+      function setRunningUI(isRunning) {
+        state.running = isRunning;
+        dom.runAllBtn.classList.toggle('is-running', isRunning);
+        dom.runAllLabel.textContent = isRunning ? '停止測試' : '一鍵全面體檢（自動查晒 6 項）';
+        for (let i = 0; i < dom.sizeChips.length; i++) {
+          dom.sizeChips[i].disabled = isRunning;
+        }
+      }
+
+      async function runFullOneClickCheck() {
+        if (state.running) {
+          state.runId++;
+          abortAllInFlight();
+          setRunningUI(false);
+          setProgress(0, '已手動停止測試。');
+          showToast('已停止測試');
+          return;
+        }
+
+        const myRunId = ++state.runId;
+        const preset = SIZE_PRESETS[state.sizeMode];
+        setRunningUI(true);
+        resetStepsUI();
+        updateOnlineInfo();
+        setProgress(4, '步驟 1/6：偵測公網 IPv4/IPv6、ISP 同 VPN 跡象…');
+
+        try {
+          setStepState('ip', 'is-active');
+          const ipOk = await detectIpsAndVpn(myRunId);
+          if (myRunId !== state.runId) return;
+          setStepState('ip', ipOk ? 'is-done' : 'is-err');
+
+          setStepState('stab', 'is-active');
+          setProgress(16, '步驟 2/6：連續 10 次 Ping 測 Jitter 同掉包…');
+          const stabOk = await runStabilityTest(myRunId);
+          if (myRunId !== state.runId) return;
+          setStepState('stab', stabOk ? 'is-done' : 'is-err');
+
+          setStepState('ping', 'is-active');
+          setProgress(36, '步驟 3/6：比較香港本地 vs 海外節點延遲…');
+          const pingOk = await runEndpointPings(myRunId);
+          if (myRunId !== state.runId) return;
+          setStepState('ping', pingOk ? 'is-done' : 'is-err');
+
+          setStepState('down', 'is-active');
+          setProgress(45, '步驟 4/6：下行測速 + Bufferbloat 負載 Ping…');
+          const dlOk = await runDownloadTest(preset.dlBytes, myRunId);
+          if (myRunId !== state.runId) return;
+          setStepState('down', dlOk ? 'is-done' : 'is-err');
+
+          setStepState('up', 'is-active');
+          setProgress(70, '步驟 5/6：上行測速 + Bufferbloat 負載 Ping…');
+          const ulOk = await runUploadTest(preset.ulBytes, myRunId);
+          if (myRunId !== state.runId) return;
+          setStepState('up', ulOk ? 'is-done' : 'is-err');
+
+          setStepState('dns', 'is-active');
+          setProgress(90, '步驟 6/6：對照 Cloudflare 同 Google DoH DNS…');
+          const dnsOk = await runDnsLookup(myRunId);
+          if (myRunId !== state.runId) return;
+          setStepState('dns', dnsOk ? 'is-done' : 'is-err');
+
+          state.hasFullRun = true;
+          dom.saveSnapBtn.disabled = false;
+          dom.lastCheckLabel.textContent = '最後體檢 ' + nowTimeStr() + '（' + preset.label + '）';
+          setProgress(100, '完成全部 6 項體檢！結果已喺下面「自動斷症結論」整理好。');
+          evaluateDiagnosis();
+          showToast('全面體檢完成！', 'success');
+        } finally {
+          if (myRunId === state.runId) {
+            setRunningUI(false);
+          }
+        }
+      }
+
+      async function runLightweightInit() {
+        const myRunId = ++state.runId;
+        updateOnlineInfo();
+        setStepState('ip', 'is-active');
+        setStepState('ping', 'is-active');
+        setStepState('dns', 'is-active');
+        const res = await Promise.all([
+          detectIpsAndVpn(myRunId),
+          runEndpointPings(myRunId),
+          runDnsLookup(myRunId)
+        ]);
+        if (myRunId !== state.runId) return;
+        setStepState('ip', res[0] ? 'is-done' : 'is-err');
+        setStepState('ping', res[1] ? 'is-done' : 'is-err');
+        setStepState('dns', res[2] ? 'is-done' : 'is-err');
+        evaluateDiagnosis();
+      }
+
+      /* =====================================================================
+         13. 主題切換與事件綁定
+         ===================================================================== */
       function applyTheme(isDark) {
         document.documentElement.classList.toggle('dark', isDark);
         dom.iconMoon.classList.toggle('hidden', isDark);
@@ -1017,31 +2471,96 @@
         });
       }
 
-      dom.recheckAllBtn.addEventListener('click', runAllChecks);
-      dom.pingOnlyBtn.addEventListener('click', runPingTests);
-      dom.speedTestBtn.addEventListener('click', runSpeedTest);
-      dom.copyIpv4Btn.addEventListener('click', function () {
-        if (copyTextSafe(state.ipv4)) showToast('已複製 IPv4！', 'success');
-      });
-      dom.copyIpv6Btn.addEventListener('click', function () {
-        if (copyTextSafe(state.ipv6)) showToast('已複製 IPv6！', 'success');
-      });
-      dom.dnsQueryBtn.addEventListener('click', runDnsLookup);
-      dom.dnsDomainInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') runDnsLookup();
-      });
-      dom.dnsTypeSelect.addEventListener('change', runDnsLookup);
-      for (let i = 0; i < dom.dnsPresetChips.length; i++) {
-        dom.dnsPresetChips[i].addEventListener('click', function () {
-          dom.dnsDomainInput.value = this.getAttribute('data-domain');
-          runDnsLookup();
+      function bindEvents() {
+        for (let i = 0; i < dom.sizeChips.length; i++) {
+          dom.sizeChips[i].addEventListener('click', function () {
+            if (state.running) return;
+            state.sizeMode = this.getAttribute('data-mode');
+            for (let j = 0; j < dom.sizeChips.length; j++) {
+              dom.sizeChips[j].classList.toggle('active', dom.sizeChips[j] === this);
+            }
+          });
+        }
+
+        dom.runAllBtn.addEventListener('click', runFullOneClickCheck);
+        dom.copyIpv4Btn.addEventListener('click', function () {
+          if (copyTextSafe(state.net.ipv4)) showToast('已複製 IPv4！', 'success');
         });
+        dom.copyIpv6Btn.addEventListener('click', function () {
+          if (copyTextSafe(state.net.ipv6)) showToast('已複製 IPv6！', 'success');
+        });
+
+        dom.dnsQueryBtn.addEventListener('click', function () {
+          runDnsLookup(state.runId).then(evaluateDiagnosis);
+        });
+        dom.dnsDomainInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') runDnsLookup(state.runId).then(evaluateDiagnosis);
+        });
+        dom.dnsTypeSelect.addEventListener('change', function () {
+          runDnsLookup(state.runId).then(evaluateDiagnosis);
+        });
+        for (let i = 0; i < dom.dnsPresetChips.length; i++) {
+          dom.dnsPresetChips[i].addEventListener('click', function () {
+            dom.dnsDomainInput.value = this.getAttribute('data-domain');
+            runDnsLookup(state.runId).then(evaluateDiagnosis);
+          });
+        }
+
+        dom.saveSnapBtn.addEventListener('click', captureSnapshot);
+        for (let i = 0; i < dom.snapTagChips.length; i++) {
+          dom.snapTagChips[i].addEventListener('click', function () {
+            dom.snapLabelInput.value = this.getAttribute('data-tag');
+          });
+        }
+        dom.snapSelectA.addEventListener('change', renderSnapComparison);
+        dom.snapSelectB.addEventListener('change', renderSnapComparison);
+
+        dom.exportSnapBtn.addEventListener('click', function () {
+          const lines = state.snapshots.map(function (s) {
+            return '[' + s.label + ' ' + s.timeStr + '] ↓' + fmtMbps(s.dlMbps) + ' ↑' + fmtMbps(s.ulMbps) +
+              ' | Ping ' + fmtMs(s.idleMedian) + ' Jitter ' + fmtMs(s.idleJitter) + ' 掉包 ' + fmtPct(s.lossPct) +
+              ' | BB +' + (s.bbDelta !== null ? s.bbDelta + 'ms(' + s.bbGrade + ')' : '—') +
+              ' | Colo ' + (s.colo || '—') + ' IP ' + (s.ipv4 || '—');
+          });
+          if (copyTextSafe(lines.join('\n'))) showToast('已複製全部快照摘要！', 'success');
+        });
+
+        dom.clearSnapBtn.addEventListener('click', function () {
+          if (!state.clearConfirmArmed) {
+            state.clearConfirmArmed = true;
+            dom.clearSnapBtn.textContent = '再撳確認清空';
+            if (state.clearConfirmTimer) clearTimeout(state.clearConfirmTimer);
+            state.clearConfirmTimer = setTimeout(function () {
+              state.clearConfirmArmed = false;
+              dom.clearSnapBtn.textContent = '清空全部快照';
+            }, 3000);
+            return;
+          }
+          state.clearConfirmArmed = false;
+          if (state.clearConfirmTimer) clearTimeout(state.clearConfirmTimer);
+          dom.clearSnapBtn.textContent = '清空全部快照';
+          state.snapshots = [];
+          persistSnapshots();
+          renderSnapshotsUI();
+          showToast('已清空所有快照');
+        });
+
+        dom.iosToggleBtn.addEventListener('click', function () {
+          const isOpen = dom.iosBody.classList.toggle('hidden');
+          const expanded = !isOpen;
+          dom.iosToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          dom.iosToggleText.textContent = expanded ? '收起' : '展開';
+        });
+
+        window.addEventListener('online', updateOnlineInfo);
+        window.addEventListener('offline', updateOnlineInfo);
+        window.addEventListener('pagehide', abortAllInFlight);
       }
-      window.addEventListener('online', updateOnlineInfo);
-      window.addEventListener('offline', updateOnlineInfo);
 
       initTheme();
-      runAllChecks();
+      bindEvents();
+      renderSnapshotsUI();
+      runLightweightInit();
     })();
   </script>
 </body>
