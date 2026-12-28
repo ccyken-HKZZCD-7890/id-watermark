@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e" id="metaThemeColor">
+  <title>離線 QR Code 產生與掃描器</title>
+  <style>
+    /* =====================================================================
+       純內置 CSS（零外部依賴，完全離線可用）
+       ===================================================================== */
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --surface-soft: #fafafa;
+      --surface-muted: #f4f4f5;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-muted: #52525b;
+      --text-subtle: #71717a;
+      --accent: #0f766e;
+      --accent-hover: #0d5e58;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+      --accent-text: #0f766e;
+      --primary: #18181b;
+      --primary-text: #ffffff;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #b45309;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #dc2626;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.08);
+      --header-bg: rgba(255, 255, 255, 0.9);
+      color-scheme: light;
+    }
+
+    html.dark {
+      --bg: #09090b;
+      --surface: #18181b;
+      --surface-soft: #131316;
+      --surface-muted: #27272a;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --text-muted: #d4d4d8;
+      --text-subtle: #a1a1aa;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --accent-border: rgba(20, 184, 166, 0.34);
+      --accent-text: #5eead4;
+      --primary: #f4f4f5;
+      --primary-text: #09090b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.34);
+      --warn-text: #fcd34d;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.34);
+      --danger-text: #fca5a5;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
+      --header-bg: rgba(24, 24, 27, 0.9);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea, a {
+      font: inherit;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    svg { display: block; flex-shrink: 0; }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* 頂部導覽列 */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 12px max(26px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 模式切換列 */
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-tab {
+      min-height: 40px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-subtle);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mode-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .gen-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 860px) {
+      .gen-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+        align-items: start;
+        gap: 16px;
+      }
+      .preview-sticky {
+        position: sticky;
+        top: 72px;
+      }
+    }
+
+    .section-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      padding: 9px 11px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent);
+    }
+
+    .textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .color-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      padding: 5px 10px;
+      min-height: 40px;
+    }
+
+    .color-control input[type="color"] {
+      width: 30px;
+      height: 28px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .color-hex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    /* 預覽畫布區 */
+    .preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .qr-stage {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+    }
+
+    .qr-canvas {
+      max-width: 100%;
+      width: 240px;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+      image-rendering: pixelated;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .badge-ok {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    .notice {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: left;
+    }
+
+    .notice-warn {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .notice-error {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .notice-info {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .btn-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* 掃描器視窗 */
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #09090b;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .scan-frame {
+      position: absolute;
+      width: 62%;
+      aspect-ratio: 1 / 1;
+      border: 3px solid rgba(20, 184, 166, 0.9);
+      border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .scan-result-box {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-subtle);
+      padding: 4px 8px;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      z-index: 60;
+      max-width: calc(100% - 24px);
+      padding: 10px 15px;
+      border-radius: 12px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    html.dark .toast {
+      background: #f4f4f5;
+      color: #09090b;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.error {
+      background: #dc2626 !important;
+      color: #ffffff !important;
+    }
+
+    .toast.success {
+      background: #0f766e !important;
+      color: #ffffff !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部固定導覽列 -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="./index.html" class="icon-btn" aria-label="返回工具箱首頁" title="返回工具箱首頁">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <div style="min-width:0;">
+          <h1 class="title">離線 QR Code 產生與掃描</h1>
+          <p class="subtitle">#81 · 純 JS ISO/IEC 18004 · 斷網可用</p>
+        </div>
+      </div>
+      <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換深色或淺色模式">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg id="iconSun" width="18" height="18" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 功能模式切換 -->
+    <nav class="mode-bar" aria-label="QR 功能切換">
+      <button type="button" class="mode-tab active" data-mode="generate">產生 QR Code</button>
+      <button type="button" class="mode-tab" data-mode="scan">掃描 / 檢視內容</button>
+    </nav>
+
+    <!-- ===================== 產生 QR Code 面板 ===================== -->
+    <section id="generatePanel" class="gen-grid">
+      <div class="section-stack">
+        <!-- 內容範本與輸入 -->
+        <div class="card section-stack">
+          <div>
+            <div class="label"><span>內容類型</span></div>
+            <div class="chips-row" id="presetChips">
+              <button type="button" class="chip active" data-preset="text">文字 / 網址</button>
+              <button type="button" class="chip" data-preset="wifi">Wi-Fi</button>
+              <button type="button" class="chip" data-preset="whatsapp">WhatsApp</button>
+              <button type="button" class="chip" data-preset="tel">電話</button>
+              <button type="button" class="chip" data-preset="mailto">電郵</button>
+            </div>
+          </div>
+
+          <!-- 純文字 / 網址 -->
+          <div id="fieldsText">
+            <label for="qrTextInput" class="label">
+              <span>文字或網址內容</span>
+              <span id="byteCountLabel" class="tabular">0 bytes</span>
+            </label>
+            <textarea id="qrTextInput" class="textarea" placeholder="輸入網址（https://...）、中英文訊息或任何文字">https://github.com</textarea>
+          </div>
+
+          <!-- Wi-Fi 表單 -->
+          <div id="fieldsWifi" class="section-stack hidden">
+            <div>
+              <label for="wifiSsid" class="label"><span>Wi-Fi 名稱 (SSID)</span></label>
+              <input id="wifiSsid" type="text" class="input" placeholder="例如：Home_WiFi_5G">
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="wifiPass" class="label"><span>密碼</span></label>
+                <input id="wifiPass" type="text" class="input" placeholder="留空表示免密碼">
+              </div>
+              <div>
+                <label for="wifiAuth" class="label"><span>加密類型</span></label>
+                <select id="wifiAuth" class="select">
+                  <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">無密碼</option>
+                </select>
+              </div>
+            </div>
+            <label class="toggle-row">
+              <span>隱藏網絡 (Hidden SSID)</span>
+              <input id="wifiHidden" type="checkbox">
+            </label>
+          </div>
+
+          <!-- WhatsApp 表單 -->
+          <div id="fieldsWhatsapp" class="section-stack hidden">
+            <div class="grid-2">
+              <div>
+                <label for="waCode" class="label"><span>區號</span></label>
+                <input id="waCode" type="tel" class="input tabular" value="852">
+              </div>
+              <div>
+                <label for="waPhone" class="label"><span>電話號碼</span></label>
+                <input id="waPhone" type="tel" class="input tabular" placeholder="91234567">
+              </div>
+            </div>
+            <div>
+              <label for="waMsg" class="label"><span>預設開場白（選填）</span></label>
+              <input id="waMsg" type="text" class="input" placeholder="你好，請問仲有冇貨？">
+            </div>
+          </div>
+
+          <!-- 電話 -->
+          <div id="fieldsTel" class="hidden">
+            <label for="telInput" class="label"><span>電話號碼</span></label>
+            <input id="telInput" type="tel" class="input tabular" placeholder="+85291234567">
+          </div>
+
+          <!-- 電郵 -->
+          <div id="fieldsMail" class="section-stack hidden">
+            <div>
+              <label for="mailTo" class="label"><span>收件人電郵</span></label>
+              <input id="mailTo" type="email" class="input" placeholder="name@example.com">
+            </div>
+            <div>
+              <label for="mailSubj" class="label"><span>主題（選填）</span></label>
+              <input id="mailSubj" type="text" class="input" placeholder="查詢詳情">
+            </div>
+          </div>
+        </div>
+
+        <!-- 樣式與容錯設定 -->
+        <div class="card section-stack">
+          <div class="grid-2">
+            <div>
+              <label for="ecSelect" class="label"><span>容錯等級</span></label>
+              <select id="ecSelect" class="select">
+                <option value="L">L (7%) 最精簡／容量最大</option>
+                <option value="M" selected>M (15%) 推薦均衡</option>
+                <option value="Q">Q (25%) 耐髒耐摺</option>
+                <option value="H">H (30%) 最高容錯</option>
+              </select>
+            </div>
+            <div>
+              <label for="sizeSelect" class="label"><span>匯出像素</span></label>
+              <select id="sizeSelect" class="select">
+                <option value="512">512 × 512 px</option>
+                <option value="1024" selected>1024 × 1024 px（推薦）</option>
+                <option value="2048">2048 × 2048 px（印刷）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <div class="label"><span>前景色（碼點）</span></div>
+              <div class="color-control">
+                <input id="fgColor" type="color" value="#111827" aria-label="QR 前景色">
+                <span id="fgHex" class="color-hex">#111827</span>
+              </div>
+            </div>
+            <div>
+              <div class="label"><span>背景色</span></div>
+              <div class="color-control">
+                <input id="bgColor" type="color" value="#ffffff" aria-label="QR 背景色">
+                <span id="bgHex" class="color-hex">#FFFFFF</span>
+              </div>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span>保留標準白邊（靜音區 Quiet Zone，掃碼更穩）</span>
+            <input id="quietToggle" type="checkbox" checked>
+          </label>
+        </div>
+      </div>
+
+      <!-- 預覽與匯出 -->
+      <div class="card preview-box preview-sticky">
+        <div class="qr-stage">
+          <canvas id="qrCanvas" class="qr-canvas" width="512" height="512"></canvas>
+        </div>
+
+        <div id="qrMetaRow" class="meta-row"></div>
+        <div id="qrNotice" class="notice hidden"></div>
+
+        <div class="btn-grid">
+          <button id="downloadPngBtn" type="button" class="btn btn-primary">下載 PNG</button>
+          <button id="downloadSvgBtn" type="button" class="btn btn-accent">下載 SVG</button>
+          <button id="copyTextBtn" type="button" class="btn">複製編碼文字</button>
+          <button id="sharePngBtn" type="button" class="btn hidden">存相簿／分享</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 掃描 / 檢視面板 ===================== -->
+    <section id="scanPanel" class="section-stack hidden">
+      <div class="card section-stack">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <h2 style="margin:0;font-size:15px;font-weight:700;">瀏覽器原生鏡頭掃碼</h2>
+          <span id="detectorStatusBadge" class="badge">檢查支援度…</span>
+        </div>
+
+        <!-- 支援 BarcodeDetector 時顯示 -->
+        <div id="nativeScannerWrap" class="section-stack hidden">
+          <div class="video-wrap">
+            <video id="scanVideo" playsinline muted></video>
+            <div class="scan-frame"></div>
+          </div>
+          <div class="btn-grid">
+            <button id="startScanBtn" type="button" class="btn btn-accent">開啟鏡頭掃描</button>
+            <button id="stopScanBtn" type="button" class="btn" disabled>停止鏡頭</button>
+          </div>
+          <input id="scanImageInput" type="file" accept="image/*" class="sr-only">
+          <label for="scanImageInput" class="btn" style="width:100%;cursor:pointer;">從相簿揀選 QR 相片解碼</label>
+        </div>
+
+        <!-- iOS Safari 未啟用 BarcodeDetector 時之實用替代說明 -->
+        <div id="fallbackScannerNote" class="notice notice-info hidden">
+          <strong>提示：</strong>你而家使用嘅瀏覽器（例如標準版 iOS Safari）預設未啟用原生 <code>BarcodeDetector</code> 掃碼 API。<br>
+          由於本工具堅持<strong>100% 離線零外部套件</strong>，你可以直接用 <strong>iPhone 相機</strong> 或控制中心內置「<strong>條碼掃描器</strong>」掃完，再複製內容貼落下面即時檢查或重新產生乾淨 QR Code！
+        </div>
+      </div>
+
+      <!-- 掃描／貼上內容檢視卡 -->
+      <div class="card section-stack">
+        <label for="inspectedInput" class="label">
+          <span>掃描結果／貼上內容檢視</span>
+          <span id="inspectTypeBadge" class="badge">—</span>
+        </label>
+        <textarea id="inspectedInput" class="textarea" placeholder="掃碼結果會自動顯示喺呢度，你亦可以手動貼上任何網址／QR 文字…"></textarea>
+        <div class="chips-row">
+          <button id="copyInspectedBtn" type="button" class="btn" style="flex:1;">複製內容</button>
+          <button id="openInspectedUrlBtn" type="button" class="btn btn-accent hidden" style="flex:1;">打開網址</button>
+          <button id="sendToGenBtn" type="button" class="btn btn-primary" style="flex:1;">轉返去整 QR</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      所有 QR Code 編碼均由純 JavaScript 喺本機即時計算，支援最高 Version 10（271 UTF-8 bytes）· 零外部伺服器
+    </footer>
+  </main>
+
+  <div id="toastBanner" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. 純 JS ISO/IEC 18004 QR Code 編碼核心（Versions 1–10，Byte UTF-8）
+         ===================================================================== */
+      const EC_FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
+
+      // 每個版本嘅總 Codewords（經由 ISO 18004 嚴格驗證）
+      const TOTAL_CODEWORDS = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
+
+      // [ecPerBlock, blocksG1, dataPerBlockG1, blocksG2, dataPerBlockG2]
+      const RS_BLOCKS = {
+        L: [
+          null,
+          [7, 1, 19, 0, 0],
+          [10, 1, 34, 0, 0],
+          [15, 1, 55, 0, 0],
+          [20, 1, 80, 0, 0],
+          [26, 1, 108, 0, 0],
+          [18, 2, 68, 0, 0],
+          [20, 2, 78, 0, 0],
+          [24, 2, 97, 0, 0],
+          [30, 2, 116, 0, 0],
+          [18, 2, 68, 2, 69]
+        ],
+        M: [
+          null,
+          [10, 1, 16, 0, 0],
+          [16, 1, 28, 0, 0],
+          [26, 1, 44, 0, 0],
+          [18, 2, 32, 0, 0],
+          [24, 2, 43, 0, 0],
+          [16, 4, 27, 0, 0],
+          [18, 4, 31, 0, 0],
+          [22, 2, 38, 2, 39],
+          [22, 3, 36, 2, 37],
+          [26, 4, 43, 1, 44]
+        ],
+        Q: [
+          null,
+          [13, 1, 13, 0, 0],
+          [22, 1, 22, 0, 0],
+          [18, 2, 17, 0, 0],
+          [26, 2, 24, 0, 0],
+          [18, 2, 15, 2, 16],
+          [24, 4, 19, 0, 0],
+          [18, 2, 14, 4, 15],
+          [22, 4, 18, 2, 19],
+          [20, 4, 16, 4, 17],
+          [24, 6, 19, 2, 20]
+        ],
+        H: [
+          null,
+          [17, 1, 9, 0, 0],
+          [28, 1, 16, 0, 0],
+          [22, 2, 13, 0, 0],
+          [16, 4, 9, 0, 0],
+          [22, 2, 11, 2, 12],
+          [28, 4, 15, 0, 0],
+          [26, 4, 13, 1, 14],
+          [26, 4, 14, 2, 15],
+          [24, 4, 12, 4, 13],
+          [28, 6, 15, 2, 16]
+        ]
+      };
+
+      // Alignment pattern 中心座標
+      const ALIGN_COORDS = [
+        null,
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50]
+      ];
+
+      // GF(256) 指數與對數表（本原多項式 x^8 + x^4 + x^3 + x^2 + 1 = 0x11D）
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      (function initGF() {
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          GF_EXP[i] = x;
+          GF_LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11D;
+        }
+        for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+      })();
+
+      function gfMul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+      }
+
+      function polyMul(p, q) {
+        const res = new Uint8Array(p.length + q.length - 1);
+        for (let i = 0; i < p.length; i++) {
+          for (let j = 0; j < q.length; j++) {
+            res[i + j] ^= gfMul(p[i], q[j]);
+          }
+        }
+        return res;
+      }
+
+      function rsGeneratorPoly(degree) {
+        let g = new Uint8Array([1]);
+        for (let i = 0; i < degree; i++) {
+          g = polyMul(g, new Uint8Array([1, GF_EXP[i]]));
+        }
+        return g;
+      }
+
+      function rsComputeEc(data, ecCount) {
+        const gen = rsGeneratorPoly(ecCount);
+        const rem = new Uint8Array(ecCount);
+        for (let i = 0; i < data.length; i++) {
+          const factor = data[i] ^ rem[0];
+          for (let j = 0; j < ecCount - 1; j++) rem[j] = rem[j + 1];
+          rem[ecCount - 1] = 0;
+          if (factor !== 0) {
+            for (let j = 0; j < ecCount; j++) {
+              rem[j] ^= gfMul(gen[j + 1], factor);
+            }
+          }
+        }
+        return rem;
+      }
+
+      function getFormatBits(ecLevel, mask) {
+        const data = (EC_FORMAT_BITS[ecLevel] << 3) | mask;
+        let rem = data << 10;
+        const poly = 0x537;
+        for (let i = 14; i >= 10; i--) {
+          if ((rem >>> i) & 1) rem ^= poly << (i - 10);
+        }
+        return ((data << 10) | rem) ^ 0x5412;
+      }
+
+      function getVersionBits(version) {
+        let rem = version << 12;
+        const poly = 0x1F25;
+        for (let i = 17; i >= 12; i--) {
+          if ((rem >>> i) & 1) rem ^= poly << (i - 12);
+        }
+        return (version << 12) | rem;
+      }
+
+      function getDataByteCapacity(version, ecLevel) {
+        const spec = RS_BLOCKS[ecLevel][version];
+        const dataCw = spec[1] * spec[2] + spec[3] * spec[4];
+        const overheadBits = version <= 9 ? 12 : 20;
+        return Math.floor((dataCw * 8 - overheadBits) / 8);
+      }
+
+      function selectMinVersion(byteLen, ecLevel) {
+        for (let v = 1; v <= 10; v++) {
+          if (byteLen <= getDataByteCapacity(v, ecLevel)) return v;
+        }
+        return 0;
+      }
+
+      function buildCodewords(utf8Bytes, version, ecLevel) {
+        const spec = RS_BLOCKS[ecLevel][version];
+        const ecPerBlock = spec[0];
+        const b1 = spec[1];
+        const d1 = spec[2];
+        const b2 = spec[3];
+        const d2 = spec[4];
+        const totalDataCw = b1 * d1 + b2 * d2;
+
+        const bits = [];
+        function pushBits(val, len) {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        }
+
+        // Byte mode 0100 + 長度 + 內容位元組
+        pushBits(0b0100, 4);
+        pushBits(utf8Bytes.length, version <= 9 ? 8 : 16);
+        for (let i = 0; i < utf8Bytes.length; i++) pushBits(utf8Bytes[i], 8);
+
+        // 結束標記（最多 4 個 0）
+        const maxBits = totalDataCw * 8;
+        const term = Math.min(4, maxBits - bits.length);
+        for (let i = 0; i < term; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        // 轉成位元組並以 0xEC / 0x11 交替填充
+        const dataBytes = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+          dataBytes.push(b);
+        }
+        let padToggle = 0;
+        while (dataBytes.length < totalDataCw) {
+          dataBytes.push(padToggle === 0 ? 0xEC : 0x11);
+          padToggle ^= 1;
+        }
+
+        // 分割區塊並計算 Reed-Solomon 糾錯碼
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let pos = 0;
+        for (let i = 0; i < b1; i++) {
+          const blk = new Uint8Array(dataBytes.slice(pos, pos + d1));
+          pos += d1;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsComputeEc(blk, ecPerBlock));
+        }
+        for (let i = 0; i < b2; i++) {
+          const blk = new Uint8Array(dataBytes.slice(pos, pos + d2));
+          pos += d2;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsComputeEc(blk, ecPerBlock));
+        }
+
+        // 交錯排列 Data 與 EC codewords
+        const out = [];
+        const maxDataLen = Math.max(d1, d2);
+        for (let i = 0; i < maxDataLen; i++) {
+          for (let b = 0; b < dataBlocks.length; b++) {
+            if (i < dataBlocks[b].length) out.push(dataBlocks[b][i]);
+          }
+        }
+        for (let i = 0; i < ecPerBlock; i++) {
+          for (let b = 0; b < ecBlocks.length; b++) {
+            out.push(ecBlocks[b][i]);
+          }
+        }
+        return out;
+      }
+
+      function createBaseMatrix(version) {
+        const size = 17 + 4 * version;
+        const m = Array.from({ length: size }, function () { return new Array(size).fill(false); });
+        const reserved = Array.from({ length: size }, function () { return new Array(size).fill(false); });
+
+        function setFunc(r, c, dark) {
+          if (r < 0 || c < 0 || r >= size || c >= size) return;
+          m[r][c] = dark;
+          reserved[r][c] = true;
+        }
+
+        // 3 個定位方塊（連同 1 格分隔白邊）
+        function drawFinder(topR, leftC) {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = topR + dr;
+              const c = leftC + dc;
+              if (r < 0 || c < 0 || r >= size || c >= size) continue;
+              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              let dark = false;
+              if (inOuter) {
+                const border = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                const inner = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                dark = border || inner;
+              }
+              setFunc(r, c, dark);
+            }
+          }
+        }
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        // 對齊圖案
+        const coords = ALIGN_COORDS[version];
+        for (let i = 0; i < coords.length; i++) {
+          for (let j = 0; j < coords.length; j++) {
+            const cr = coords[i];
+            const cc = coords[j];
+            if (reserved[cr][cc]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setFunc(cr + dr, cc + dc, dark);
+              }
+            }
+          }
+        }
+
+        // 時序線
+        for (let i = 8; i < size - 8; i++) {
+          const dark = (i % 2) === 0;
+          if (!reserved[6][i]) setFunc(6, i, dark);
+          if (!reserved[i][6]) setFunc(i, 6, dark);
+        }
+
+        // 保留 Format 資訊位與 Dark Module
+        for (let i = 0; i <= 8; i++) {
+          if (!reserved[8][i]) setFunc(8, i, false);
+          if (!reserved[i][8]) setFunc(i, 8, false);
+        }
+        for (let i = 0; i < 8; i++) {
+          if (!reserved[8][size - 1 - i]) setFunc(8, size - 1 - i, false);
+          if (!reserved[size - 1 - i][8]) setFunc(size - 1 - i, 8, false);
+        }
+        setFunc(size - 8, 8, true);
+
+        // Version 7 以上保留與寫入版本資訊
+        if (version >= 7) {
+          const vBits = getVersionBits(version);
+          for (let i = 0; i < 18; i++) {
+            const dark = ((vBits >>> i) & 1) === 1;
+            const a = size - 11 + (i % 3);
+            const b = Math.floor(i / 3);
+            setFunc(b, a, dark);
+            setFunc(a, b, dark);
+          }
+        }
+
+        return { size: size, m: m, reserved: reserved };
+      }
+
+      function applyFormatInfo(m, size, ecLevel, mask) {
+        const fBits = getFormatBits(ecLevel, mask);
+        for (let i = 0; i <= 5; i++) m[8][i] = ((fBits >>> (14 - i)) & 1) === 1;
+        m[8][7] = ((fBits >>> 8) & 1) === 1;
+        m[8][8] = ((fBits >>> 7) & 1) === 1;
+        m[7][8] = ((fBits >>> 6) & 1) === 1;
+        for (let i = 0; i <= 5; i++) m[5 - i][8] = ((fBits >>> (5 - i)) & 1) === 1;
+
+        for (let i = 0; i < 7; i++) m[size - 1 - i][8] = ((fBits >>> (14 - i)) & 1) === 1;
+        for (let i = 0; i < 8; i++) m[8][size - 8 + i] = ((fBits >>> (7 - i)) & 1) === 1;
+      }
+
+      function maskPredicate(mask, r, c) {
+        switch (mask) {
+          case 0: return (r + c) % 2 === 0;
+          case 1: return r % 2 === 0;
+          case 2: return c % 3 === 0;
+          case 3: return (r + c) % 3 === 0;
+          case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+          case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+          case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+          default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+        }
+      }
+
+      function computePenalty(m, size) {
+        let penalty = 0;
+
+        // 規則 1：連續同色 5 格或以上
+        for (let r = 0; r < size; r++) {
+          let run = 1;
+          for (let c = 1; c < size; c++) {
+            if (m[r][c] === m[r][c - 1]) run++;
+            else {
+              if (run >= 5) penalty += 3 + (run - 5);
+              run = 1;
+            }
+          }
+          if (run >= 5) penalty += 3 + (run - 5);
+        }
+        for (let c = 0; c < size; c++) {
+          let run = 1;
+          for (let r = 1; r < size; r++) {
+            if (m[r][c] === m[r - 1][c]) run++;
+            else {
+              if (run >= 5) penalty += 3 + (run - 5);
+              run = 1;
+            }
+          }
+          if (run >= 5) penalty += 3 + (run - 5);
+        }
+
+        // 規則 2：2×2 同色方塊
+        for (let r = 0; r < size - 1; r++) {
+          for (let c = 0; c < size - 1; c++) {
+            const v = m[r][c];
+            if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) penalty += 3;
+          }
+        }
+
+        // 規則 3：近似定位圖案特徵 1011101 + 4 格白邊
+        function checkLinePattern(arr) {
+          for (let i = 0; i <= size - 11; i++) {
+            const p1 = arr[i] && !arr[i + 1] && arr[i + 2] && arr[i + 3] && arr[i + 4] && !arr[i + 5] && arr[i + 6] && !arr[i + 7] && !arr[i + 8] && !arr[i + 9] && !arr[i + 10];
+            const p2 = !arr[i] && !arr[i + 1] && !arr[i + 2] && !arr[i + 3] && arr[i + 4] && !arr[i + 5] && arr[i + 6] && arr[i + 7] && arr[i + 8] && !arr[i + 9] && arr[i + 10];
+            if (p1 || p2) penalty += 40;
+          }
+        }
+        const colBuf = new Array(size);
+        for (let r = 0; r < size; r++) checkLinePattern(m[r]);
+        for (let c = 0; c < size; c++) {
+          for (let r = 0; r < size; r++) colBuf[r] = m[r][c];
+          checkLinePattern(colBuf);
+        }
+
+        // 規則 4：黑點比例偏離 50%
+        let darkCount = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) if (m[r][c]) darkCount++;
+        }
+        const pct = (darkCount * 100) / (size * size);
+        const prev5 = Math.floor(Math.abs(pct - 50) / 5);
+        penalty += prev5 * 10;
+
+        return penalty;
+      }
+
+      function encodeQR(text, ecLevel) {
+        const bytes = new TextEncoder().encode(text);
+        const version = selectMinVersion(bytes.length, ecLevel);
+        if (!version) {
+          return {
+            error: '內容太長（' + bytes.length + ' UTF-8 bytes），超過目前容錯等級 ' + ecLevel + ' 上限（' + getDataByteCapacity(10, ecLevel) + ' bytes）。試下縮短內容或調低容錯等級至 L。'
+          };
+        }
+
+        const codewords = buildCodewords(bytes, version, ecLevel);
+        const base = createBaseMatrix(version);
+        const size = base.size;
+
+        // 將資料位元以蛇形由右下向左上填入
+        let bitIdx = 0;
+        const totalBits = codewords.length * 8;
+        let dirUp = true;
+        for (let col = size - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < size; step++) {
+            const r = dirUp ? (size - 1 - step) : step;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (base.reserved[r][c]) continue;
+              let dark = false;
+              if (bitIdx < totalBits) {
+                dark = ((codewords[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1) === 1;
+                bitIdx++;
+              }
+              base.m[r][c] = dark;
+            }
+          }
+          dirUp = !dirUp;
+        }
+
+        // 評估全部 8 種遮罩，揀懲罰分最低嘅一個
+        let bestMask = 0;
+        let bestScore = Infinity;
+        let bestMatrix = null;
+
+        for (let mask = 0; mask < 8; mask++) {
+          const cand = base.m.map(function (row) { return row.slice(); });
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (!base.reserved[r][c] && maskPredicate(mask, r, c)) {
+                cand[r][c] = !cand[r][c];
+              }
+            }
+          }
+          applyFormatInfo(cand, size, ecLevel, mask);
+          const score = computePenalty(cand, size);
+          if (score < bestScore) {
+            bestScore = score;
+            bestMask = mask;
+            bestMatrix = cand;
+          }
+        }
+
+        return {
+          version: version,
+          size: size,
+          ecLevel: ecLevel,
+          mask: bestMask,
+          byteLen: bytes.length,
+          matrix: bestMatrix
+        };
+      }
+
+      /* =====================================================================
+         2. 應用程式狀態與 DOM
+         ===================================================================== */
+      const THEME_KEY = 'my_tools_hub_theme_v1';
+      const state = {
+        mode: 'generate',
+        preset: 'text',
+        lastResult: null,
+        lastPayload: '',
+        themeOverride: null,
+        canShareFiles: false,
+        detector: null,
+        stream: null,
+        scanRaf: 0
+      };
+      let toastTimer = null;
+
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        iconMoon: document.getElementById('iconMoon'),
+        iconSun: document.getElementById('iconSun'),
+        metaThemeColor: document.getElementById('metaThemeColor'),
+        modeTabs: Array.from(document.querySelectorAll('.mode-tab')),
+        generatePanel: document.getElementById('generatePanel'),
+        scanPanel: document.getElementById('scanPanel'),
+
+        presetChips: Array.from(document.querySelectorAll('#presetChips .chip')),
+        fieldsText: document.getElementById('fieldsText'),
+        fieldsWifi: document.getElementById('fieldsWifi'),
+        fieldsWhatsapp: document.getElementById('fieldsWhatsapp'),
+        fieldsTel: document.getElementById('fieldsTel'),
+        fieldsMail: document.getElementById('fieldsMail'),
+
+        qrTextInput: document.getElementById('qrTextInput'),
+        byteCountLabel: document.getElementById('byteCountLabel'),
+        wifiSsid: document.getElementById('wifiSsid'),
+        wifiPass: document.getElementById('wifiPass'),
+        wifiAuth: document.getElementById('wifiAuth'),
+        wifiHidden: document.getElementById('wifiHidden'),
+        waCode: document.getElementById('waCode'),
+        waPhone: document.getElementById('waPhone'),
+        waMsg: document.getElementById('waMsg'),
+        telInput: document.getElementById('telInput'),
+        mailTo: document.getElementById('mailTo'),
+        mailSubj: document.getElementById('mailSubj'),
+
+        ecSelect: document.getElementById('ecSelect'),
+        sizeSelect: document.getElementById('sizeSelect'),
+        fgColor: document.getElementById('fgColor'),
+        fgHex: document.getElementById('fgHex'),
+        bgColor: document.getElementById('bgColor'),
+        bgHex: document.getElementById('bgHex'),
+        quietToggle: document.getElementById('quietToggle'),
+
+        qrCanvas: document.getElementById('qrCanvas'),
+        qrMetaRow: document.getElementById('qrMetaRow'),
+        qrNotice: document.getElementById('qrNotice'),
+        downloadPngBtn: document.getElementById('downloadPngBtn'),
+        downloadSvgBtn: document.getElementById('downloadSvgBtn'),
+        copyTextBtn: document.getElementById('copyTextBtn'),
+        sharePngBtn: document.getElementById('sharePngBtn'),
+
+        detectorStatusBadge: document.getElementById('detectorStatusBadge'),
+        nativeScannerWrap: document.getElementById('nativeScannerWrap'),
+        fallbackScannerNote: document.getElementById('fallbackScannerNote'),
+        scanVideo: document.getElementById('scanVideo'),
+        startScanBtn: document.getElementById('startScanBtn'),
+        stopScanBtn: document.getElementById('stopScanBtn'),
+        scanImageInput: document.getElementById('scanImageInput'),
+        inspectedInput: document.getElementById('inspectedInput'),
+        inspectTypeBadge: document.getElementById('inspectTypeBadge'),
+        copyInspectedBtn: document.getElementById('copyInspectedBtn'),
+        openInspectedUrlBtn: document.getElementById('openInspectedUrlBtn'),
+        sendToGenBtn: document.getElementById('sendToGenBtn'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      /* =====================================================================
+         3. 工具函數（無 innerHTML、無 alert、安全複製）
+         ===================================================================== */
+      function showToast(msg, type) {
+        dom.toastBanner.textContent = msg;
+        dom.toastBanner.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          dom.toastBanner.classList.remove('show');
+        }, type === 'error' ? 3200 : 1900);
+      }
+
+      function copyTextSafe(text) {
+        if (!text) return false;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function hexToLuminance(hex) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        function lin(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      }
+
+      function contrastRatio(hex1, hex2) {
+        const l1 = hexToLuminance(hex1);
+        const l2 = hexToLuminance(hex2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function escapeWifi(s) {
+        return String(s || '').replace(/([\\;,:"])/g, '\\$1');
+      }
+
+      function buildPayload() {
+        if (state.preset === 'wifi') {
+          const ssid = dom.wifiSsid.value;
+          if (!ssid) return '';
+          const auth = dom.wifiAuth.value;
+          const pass = auth === 'nopass' ? '' : dom.wifiPass.value;
+          const hid = dom.wifiHidden.checked ? 'true' : 'false';
+          return 'WIFI:T:' + auth + ';S:' + escapeWifi(ssid) + ';P:' + escapeWifi(pass) + ';H:' + hid + ';;';
+        }
+        if (state.preset === 'whatsapp') {
+          const code = dom.waCode.value.replace(/[^\d]/g, '');
+          const phone = dom.waPhone.value.replace(/[^\d]/g, '');
+          if (!phone) return '';
+          let url = 'https://wa.me/' + code + phone;
+          const msg = dom.waMsg.value.trim();
+          if (msg) url += '?text=' + encodeURIComponent(msg);
+          return url;
+        }
+        if (state.preset === 'tel') {
+          const t = dom.telInput.value.replace(/[^\d+]/g, '');
+          return t ? 'tel:' + t : '';
+        }
+        if (state.preset === 'mailto') {
+          const to = dom.mailTo.value.trim();
+          if (!to) return '';
+          const subj = dom.mailSubj.value.trim();
+          return 'mailto:' + to + (subj ? '?subject=' + encodeURIComponent(subj) : '');
+        }
+        return dom.qrTextInput.value;
+      }
+
+      function renderMetaBadges(items) {
+        const nodes = items.map(function (it) {
+          const span = document.createElement('span');
+          span.className = 'badge tabular' + (it.ok ? ' badge-ok' : '');
+          span.textContent = it.text;
+          return span;
+        });
+        dom.qrMetaRow.replaceChildren.apply(dom.qrMetaRow, nodes);
+      }
+
+      function setNotice(text, kind) {
+        if (!text) {
+          dom.qrNotice.classList.add('hidden');
+          dom.qrNotice.textContent = '';
+          return;
+        }
+        dom.qrNotice.className = 'notice ' + (kind === 'error' ? 'notice-error' : 'notice-warn');
+        dom.qrNotice.textContent = text;
+        dom.qrNotice.classList.remove('hidden');
+      }
+
+      function drawQRToCanvas(result, targetCanvas, targetPx) {
+        const quiet = dom.quietToggle.checked ? 4 : 0;
+        const modules = result.size + quiet * 2;
+        const cell = Math.max(1, Math.floor(targetPx / modules));
+        const finalSize = cell * modules;
+        targetCanvas.width = finalSize;
+        targetCanvas.height = finalSize;
+        const ctx = targetCanvas.getContext('2d');
+        ctx.fillStyle = dom.bgColor.value;
+        ctx.fillRect(0, 0, finalSize, finalSize);
+        ctx.fillStyle = dom.fgColor.value;
+        for (let r = 0; r < result.size; r++) {
+          for (let c = 0; c < result.size; c++) {
+            if (result.matrix[r][c]) {
+              ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+            }
+          }
+        }
+      }
+
+      function buildQrSvgString(result) {
+        const quiet = dom.quietToggle.checked ? 4 : 0;
+        const modules = result.size + quiet * 2;
+        const fg = dom.fgColor.value;
+        const bg = dom.bgColor.value;
+        const paths = [];
+        for (let r = 0; r < result.size; r++) {
+          for (let c = 0; c < result.size; c++) {
+            if (result.matrix[r][c]) {
+              paths.push('M' + (c + quiet) + ',' + (r + quiet) + 'h1v1h-1z');
+            }
+          }
+        }
+        return [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + modules + ' ' + modules + '" width="1024" height="1024" shape-rendering="crispEdges">',
+          '<rect width="' + modules + '" height="' + modules + '" fill="' + bg + '"/>',
+          '<path d="' + paths.join('') + '" fill="' + fg + '"/>',
+          '</svg>'
+        ].join('');
+      }
+
+      function updateQR() {
+        const payload = buildPayload();
+        state.lastPayload = payload;
+        const bytesLen = new TextEncoder().encode(payload).length;
+        dom.byteCountLabel.textContent = bytesLen + ' bytes';
+        dom.fgHex.textContent = dom.fgColor.value.toUpperCase();
+        dom.bgHex.textContent = dom.bgColor.value.toUpperCase();
+
+        if (!payload) {
+          state.lastResult = null;
+          const ctx = dom.qrCanvas.getContext('2d');
+          dom.qrCanvas.width = 480;
+          dom.qrCanvas.height = 480;
+          ctx.fillStyle = dom.bgColor.value;
+          ctx.fillRect(0, 0, 480, 480);
+          ctx.fillStyle = '#71717a';
+          ctx.font = '600 22px "PingFang HK", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('請輸入內容產生 QR Code', 240, 240);
+          renderMetaBadges([{ text: '等待輸入內容' }]);
+          setNotice('', '');
+          return;
+        }
+
+        const res = encodeQR(payload, dom.ecSelect.value);
+        if (res.error) {
+          state.lastResult = null;
+          renderMetaBadges([{ text: bytesLen + ' bytes' }, { text: '超出上限' }]);
+          setNotice(res.error, 'error');
+          return;
+        }
+
+        state.lastResult = res;
+        drawQRToCanvas(res, dom.qrCanvas, 512);
+        renderMetaBadges([
+          { text: 'Version ' + res.version + ' (' + res.size + '×' + res.size + ')', ok: true },
+          { text: res.byteLen + ' bytes' },
+          { text: '容錯 ' + res.ecLevel }
+        ]);
+
+        const fgLum = hexToLuminance(dom.fgColor.value);
+        const bgLum = hexToLuminance(dom.bgColor.value);
+        const cr = contrastRatio(dom.fgColor.value, dom.bgColor.value);
+        if (cr < 3.0) {
+          setNotice('提醒：前景色與背景色對比度偏低（' + cr.toFixed(1) + ':1），部分手機相機可能掃唔到，建議深色碼點配白底。', 'warn');
+        } else if (fgLum > bgLum) {
+          setNotice('提醒：深底淺色（反白）QR Code 喺部分舊式掃碼 App 未必識別到，建議深色碼點配淺底。', 'warn');
+        } else {
+          setNotice('', '');
+        }
+      }
+
+      async function exportPngBlob() {
+        if (!state.lastResult) throw new Error('請先輸入有效內容產生 QR Code');
+        const c = document.createElement('canvas');
+        try {
+          drawQRToCanvas(state.lastResult, c, Number(dom.sizeSelect.value));
+          return await new Promise(function (resolve, reject) {
+            c.toBlob(function (blob) {
+              if (blob) resolve(blob);
+              else reject(new Error('匯出 PNG 失敗'));
+            }, 'image/png');
+          });
+        } finally {
+          c.width = 0;
+          c.height = 0;
+        }
+      }
+
+      /* =====================================================================
+         4. 掃描 / 檢視內容邏輯（原生 BarcodeDetector + 優雅回退）
+         ===================================================================== */
+      async function initScannerCapability() {
+        let supported = false;
+        if (typeof window.BarcodeDetector === 'function') {
+          try {
+            const formats = typeof BarcodeDetector.getSupportedFormats === 'function'
+              ? await BarcodeDetector.getSupportedFormats()
+              : ['qr_code'];
+            if (formats.indexOf('qr_code') !== -1) {
+              state.detector = new BarcodeDetector({ formats: ['qr_code'] });
+              supported = true;
+            }
+          } catch (_) {
+            supported = false;
+          }
+        }
+        if (supported) {
+          dom.detectorStatusBadge.textContent = '原生掃碼已就緒 ✓';
+          dom.detectorStatusBadge.className = 'badge badge-ok';
+          dom.nativeScannerWrap.classList.remove('hidden');
+          dom.fallbackScannerNote.classList.add('hidden');
+        } else {
+          dom.detectorStatusBadge.textContent = '此瀏覽器未啟用掃碼 API';
+          dom.detectorStatusBadge.className = 'badge';
+          dom.nativeScannerWrap.classList.add('hidden');
+          dom.fallbackScannerNote.classList.remove('hidden');
+        }
+      }
+
+      function stopCamera() {
+        if (state.scanRaf) {
+          cancelAnimationFrame(state.scanRaf);
+          state.scanRaf = 0;
+        }
+        if (state.stream) {
+          const tracks = state.stream.getTracks();
+          for (let i = 0; i < tracks.length; i++) tracks[i].stop();
+          state.stream = null;
+        }
+        dom.scanVideo.srcObject = null;
+        dom.startScanBtn.disabled = false;
+        dom.stopScanBtn.disabled = true;
+      }
+
+      async function startCamera() {
+        if (!state.detector || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('無法存取鏡頭', 'error');
+          return;
+        }
+        try {
+          state.stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          dom.scanVideo.srcObject = state.stream;
+          await dom.scanVideo.play();
+          dom.startScanBtn.disabled = true;
+          dom.stopScanBtn.disabled = false;
+
+          async function tick() {
+            if (!state.stream) return;
+            try {
+              const codes = await state.detector.detect(dom.scanVideo);
+              if (codes && codes.length && codes[0].rawValue) {
+                dom.inspectedInput.value = codes[0].rawValue;
+                updateInspectedMeta();
+                stopCamera();
+                showToast('成功掃描到 QR Code！', 'success');
+                return;
+              }
+            } catch (_) { /* 單格偵測失敗忽略 */ }
+            state.scanRaf = requestAnimationFrame(tick);
+          }
+          state.scanRaf = requestAnimationFrame(tick);
+        } catch (err) {
+          showToast('未能開啟相機權限：' + (err && err.message ? err.message : ''), 'error');
+        }
+      }
+
+      function updateInspectedMeta() {
+        const val = dom.inspectedInput.value.trim();
+        let isSafeUrl = false;
+        if (!val) {
+          dom.inspectTypeBadge.textContent = '—';
+        } else if (/^https?:\/\//i.test(val)) {
+          dom.inspectTypeBadge.textContent = '網址 URL';
+          isSafeUrl = true;
+        } else if (/^WIFI:/i.test(val)) {
+          dom.inspectTypeBadge.textContent = 'Wi-Fi 設定';
+        } else if (/^tel:/i.test(val)) {
+          dom.inspectTypeBadge.textContent = '電話號碼';
+        } else if (/^mailto:/i.test(val)) {
+          dom.inspectTypeBadge.textContent = '電郵地址';
+        } else {
+          dom.inspectTypeBadge.textContent = '純文字';
+        }
+        dom.openInspectedUrlBtn.classList.toggle('hidden', !isSafeUrl);
+      }
+
+      /* =====================================================================
+         5. 主題、事件綁定與初始化
+         ===================================================================== */
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark);
+        dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#0f766e');
+      }
+
+      function initTheme() {
+        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+        if (saved === 'dark' || saved === 'light') {
+          state.themeOverride = saved;
+          applyTheme(saved === 'dark');
+        } else {
+          applyTheme(media ? media.matches : false);
+        }
+        if (media && media.addEventListener) {
+          media.addEventListener('change', function (e) {
+            if (!state.themeOverride) applyTheme(e.matches);
+          });
+        }
+        dom.themeToggleBtn.addEventListener('click', function () {
+          const nextDark = !document.documentElement.classList.contains('dark');
+          state.themeOverride = nextDark ? 'dark' : 'light';
+          applyTheme(nextDark);
+          try { localStorage.setItem(THEME_KEY, state.themeOverride); } catch (_) {}
+        });
+      }
+
+      function detectShare() {
+        try {
+          if (typeof navigator.canShare === 'function' && typeof File === 'function') {
+            const f = new File([new Uint8Array([1])], 'qr.png', { type: 'image/png' });
+            state.canShareFiles = navigator.canShare({ files: [f] });
+          }
+        } catch (_) {
+          state.canShareFiles = false;
+        }
+        dom.sharePngBtn.classList.toggle('hidden', !state.canShareFiles);
+      }
+
+      function switchPreset(p) {
+        state.preset = p;
+        for (let i = 0; i < dom.presetChips.length; i++) {
+          dom.presetChips[i].classList.toggle('active', dom.presetChips[i].getAttribute('data-preset') === p);
+        }
+        dom.fieldsText.classList.toggle('hidden', p !== 'text');
+        dom.fieldsWifi.classList.toggle('hidden', p !== 'wifi');
+        dom.fieldsWhatsapp.classList.toggle('hidden', p !== 'whatsapp');
+        dom.fieldsTel.classList.toggle('hidden', p !== 'tel');
+        dom.fieldsMail.classList.toggle('hidden', p !== 'mailto');
+        updateQR();
+      }
+
+      function bindEvents() {
+        for (let i = 0; i < dom.modeTabs.length; i++) {
+          dom.modeTabs[i].addEventListener('click', function () {
+            const next = this.getAttribute('data-mode');
+            state.mode = next;
+            for (let j = 0; j < dom.modeTabs.length; j++) {
+              dom.modeTabs[j].classList.toggle('active', dom.modeTabs[j].getAttribute('data-mode') === next);
+            }
+            dom.generatePanel.classList.toggle('hidden', next !== 'generate');
+            dom.scanPanel.classList.toggle('hidden', next !== 'scan');
+            if (next !== 'scan') stopCamera();
+          });
+        }
+
+        for (let i = 0; i < dom.presetChips.length; i++) {
+          dom.presetChips[i].addEventListener('click', function () {
+            switchPreset(this.getAttribute('data-preset'));
+          });
+        }
+
+        const watchEls = [
+          dom.qrTextInput, dom.wifiSsid, dom.wifiPass, dom.wifiAuth, dom.wifiHidden,
+          dom.waCode, dom.waPhone, dom.waMsg, dom.telInput, dom.mailTo, dom.mailSubj,
+          dom.ecSelect, dom.fgColor, dom.bgColor, dom.quietToggle
+        ];
+        for (let i = 0; i < watchEls.length; i++) {
+          watchEls[i].addEventListener('input', updateQR);
+          watchEls[i].addEventListener('change', updateQR);
+        }
+
+        dom.downloadPngBtn.addEventListener('click', async function () {
+          try {
+            const blob = await exportPngBlob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'qrcode_' + state.preset + '.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+            showToast('已下載高清 PNG！', 'success');
+          } catch (err) {
+            showToast(err.message || '下載失敗', 'error');
+          }
+        });
+
+        dom.downloadSvgBtn.addEventListener('click', function () {
+          if (!state.lastResult) {
+            showToast('請先輸入有效內容產生 QR Code', 'error');
+            return;
+          }
+          const svgStr = buildQrSvgString(state.lastResult);
+          const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'qrcode_' + state.preset + '.svg';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          showToast('已下載向量 SVG！', 'success');
+        });
+
+        dom.copyTextBtn.addEventListener('click', function () {
+          if (!state.lastPayload) {
+            showToast('未有內容可複製', 'error');
+            return;
+          }
+          if (copyTextSafe(state.lastPayload)) showToast('已複製編碼內容！', 'success');
+          else showToast('複製失敗', 'error');
+        });
+
+        dom.sharePngBtn.addEventListener('click', async function () {
+          try {
+            const blob = await exportPngBlob();
+            const f = new File([blob], 'qrcode.png', { type: 'image/png' });
+            await navigator.share({ files: [f], title: 'QR Code' });
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            showToast('未能開啟系統分享，請改用「下載 PNG」。', 'error');
+          }
+        });
+
+        dom.startScanBtn.addEventListener('click', startCamera);
+        dom.stopScanBtn.addEventListener('click', stopCamera);
+        dom.scanImageInput.addEventListener('change', async function () {
+          const f = this.files && this.files[0];
+          this.value = '';
+          if (!f || !state.detector) return;
+          const url = URL.createObjectURL(f);
+          try {
+            const img = new Image();
+            await new Promise(function (resolve, reject) {
+              img.onload = resolve;
+              img.onerror = reject;
+              img.src = url;
+            });
+            const codes = await state.detector.detect(img);
+            if (codes && codes.length && codes[0].rawValue) {
+              dom.inspectedInput.value = codes[0].rawValue;
+              updateInspectedMeta();
+              showToast('成功識別相片入面嘅 QR Code！', 'success');
+            } else {
+              showToast('喺呢張相入面搵唔到清晰 QR Code', 'error');
+            }
+          } catch (_) {
+            showToast('解碼相片失敗', 'error');
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        });
+
+        dom.inspectedInput.addEventListener('input', updateInspectedMeta);
+        dom.copyInspectedBtn.addEventListener('click', function () {
+          const v = dom.inspectedInput.value;
+          if (!v) return;
+          if (copyTextSafe(v)) showToast('已複製內容！', 'success');
+        });
+        dom.openInspectedUrlBtn.addEventListener('click', function () {
+          const v = dom.inspectedInput.value.trim();
+          if (/^https?:\/\//i.test(v)) window.open(v, '_blank', 'noopener,noreferrer');
+        });
+        dom.sendToGenBtn.addEventListener('click', function () {
+          const v = dom.inspectedInput.value.trim();
+          if (!v) {
+            showToast('請先輸入或貼上內容', 'error');
+            return;
+          }
+          dom.qrTextInput.value = v;
+          switchPreset('text');
+          dom.modeTabs[0].click();
+          showToast('已載入到產生器！', 'success');
+        });
+
+        window.addEventListener('pagehide', stopCamera);
+      }
+
+      initTheme();
+      detectShare();
+      bindEvents();
+      initScannerCapability();
+      updateInspectedMeta();
+      updateQR();
+    })();
+  </script>
+</body>
+</html>
