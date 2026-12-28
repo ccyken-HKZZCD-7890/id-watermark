@@ -171,8 +171,8 @@
     <!-- 主要工作區（單張已載入 / A4 模式 / 批量模式共用右側設定面板） -->
     <section id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1.28fr)_minmax(345px,0.92fr)] gap-4 sm:gap-5 items-start">
 
-      <!-- ================= 左側欄位：模式專用上傳器 + 畫布預覽 + 遮蓋工具 + EXIF 對照 ================= -->
-      <div class="space-y-4 min-w-0 lg:sticky lg:top-20">
+      <!-- ================= 左側欄位：模式專用上傳器 + 畫布預覽 + 遮蓋工具 ================= -->
+      <div class="contents lg:block lg:space-y-4 lg:min-w-0 lg:sticky lg:top-20">
 
         <!-- A4 模式專用：正面／反面上傳與排版控制卡 -->
         <div id="a4Panel" class="hidden rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm p-3.5 sm:p-4 space-y-3">
@@ -298,9 +298,9 @@
           </div>
         </div>
 
-        <!-- 主預覽畫布與手指塗黑／打格仔工具列 -->
-        <div id="previewCard" class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden">
-          <div class="px-3.5 sm:px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+        <!-- 主預覽畫布（手機捲動時固定喺頂部，唔使上下拉先睇到浮水印效果） -->
+        <div id="previewStickyTop" class="sticky top-14 sm:top-16 z-20 lg:static rounded-2xl lg:rounded-b-none bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 lg:border-b-0 shadow-md lg:shadow-sm overflow-hidden">
+          <div class="px-3.5 sm:px-4 py-2 sm:py-2.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <span id="headerSafeBadge" class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/30 shrink-0">輸出自動洗 EXIF</span>
               <span id="fileNameLabel" class="text-xs sm:text-sm font-semibold truncate">—</span>
@@ -320,15 +320,21 @@
           </div>
 
           <!-- 畫布區 -->
-          <div class="p-2.5 sm:p-4 checker-bg flex items-center justify-center min-h-[260px] sm:min-h-[360px] relative">
-            <canvas id="previewCanvas" class="max-w-full max-h-[60vh] rounded-lg shadow-md border border-zinc-300/60 dark:border-zinc-700/60 select-none"></canvas>
-            <div id="drawModeHint" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-zinc-900/80 text-white text-[11px] font-medium backdrop-blur-sm whitespace-nowrap shadow">
+          <div class="p-2 sm:p-3 lg:p-4 checker-bg flex items-center justify-center min-h-[168px] sm:min-h-[220px] lg:min-h-[360px] relative">
+            <canvas id="previewCanvas" class="max-w-full max-h-[32vh] sm:max-h-[38vh] lg:max-h-[60vh] rounded-lg shadow-md border border-zinc-300/60 dark:border-zinc-700/60 select-none"></canvas>
+            <div id="drawModeHint" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-zinc-900/80 text-white text-[11px] font-medium backdrop-blur-sm whitespace-nowrap shadow">
               可直接用手指喺圖上面畫遮蓋位置
             </div>
+            <div id="wmDragHint" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-emerald-700/90 text-white text-[11px] font-medium backdrop-blur-sm whitespace-nowrap shadow">
+              可直接喺圖上拖曳擺放文字浮水印
+            </div>
           </div>
+        </div>
 
+        <!-- 手指塗黑／打格仔工具列與輸出統計（手機會隨頁面捲動，避免遮住設定面板） -->
+        <div id="previewControlsBottom" class="lg:!mt-0 rounded-2xl lg:rounded-t-none bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden">
           <!-- 遮蓋／打格仔工具列 -->
-          <div class="px-3 sm:px-4 py-2.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900 space-y-2.5">
+          <div class="px-3 sm:px-4 py-2.5 bg-zinc-50/70 dark:bg-zinc-900 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1" role="group" aria-label="遮蓋工具">
                 <button type="button" data-tool="pan" class="tool-btn min-h-[34px] px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold border transition-all">捲動瀏覽</button>
@@ -390,51 +396,6 @@
             </div>
           </div>
         </div>
-
-        <!-- EXIF 私隱偵測前後對照卡 -->
-        <div id="exifCard" class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden">
-          <button id="exifToggleBtn" type="button" class="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors text-left">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
-                <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                </svg>
-              </span>
-              <span class="text-xs sm:text-sm font-bold truncate">EXIF／GPS 私隱偵測前後對照</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="exifSummaryPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">未載入</span>
-              <svg id="exifChevron" class="w-4 h-4 text-zinc-400 transition-transform rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </div>
-          </button>
-
-          <div id="exifBody" class="border-t border-zinc-200 dark:border-zinc-800 p-3.5 sm:p-4 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <!-- 原圖偵測結果 -->
-              <div class="rounded-xl p-3 bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/70 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-zinc-700 dark:text-zinc-200">原圖偵測結果</span>
-                  <span id="exifBeforeBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold">—</span>
-                </div>
-                <div id="exifBeforeList" class="space-y-1 text-[11px] text-zinc-600 dark:text-zinc-300"></div>
-              </div>
-
-              <!-- 輸出安全版實測驗證 -->
-              <div class="rounded-xl p-3 bg-emerald-50/60 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/30 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-emerald-800 dark:text-emerald-300">輸出安全版實測</span>
-                  <span id="exifAfterBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">待驗證</span>
-                </div>
-                <div id="exifAfterList" class="space-y-1 text-[11px] text-emerald-900 dark:text-emerald-200"></div>
-              </div>
-            </div>
-            <p class="text-[10px] sm:text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
-              說明：系統直接對<strong>原圖</strong>及<strong>重新編碼後嘅輸出 JPEG 二進位檔案</strong>進行 APP1（Exif／XMP）及 APP13（IPTC）標頭掃描；所有驗證均於手機本機即時完成。
-            </p>
-          </div>
-        </div>
       </div>
 
       <!-- ================= 右側欄位：文字浮水印 + Logo／簽名 + 壓縮 + 下載 ================= -->
@@ -457,14 +418,33 @@
             <button type="button" id="appendDateBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/30">+ 今日日期</button>
           </div>
 
-          <!-- 放置位置 -->
-          <div class="grid grid-cols-3 gap-1.5 pt-1">
-            <button type="button" data-pos="tile" class="pos-btn min-h-[36px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all">全圖鋪滿</button>
-            <button type="button" data-pos="center" class="pos-btn min-h-[36px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all">置中</button>
-            <button type="button" data-pos="top" class="pos-btn min-h-[36px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all">頂部</button>
-            <button type="button" data-pos="bottom" class="pos-btn min-h-[36px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all">底部</button>
-            <button type="button" data-pos="tl" class="pos-btn min-h-[36px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all">左上角</button>
-            <button type="button" data-pos="br" class="pos-btn min-h-[36px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all">右下角</button>
+          <!-- 放置位置（只留全圖鋪滿與自行擺放） -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" data-pos="tile" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">全圖鋪滿</button>
+            <button type="button" data-pos="custom" class="pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all">自行擺放</button>
+          </div>
+
+          <!-- 自行擺放微調座標（只在自行擺放模式顯示） -->
+          <div id="customPosWrap" class="hidden rounded-xl p-2.5 bg-emerald-50/60 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/25 space-y-2">
+            <p class="text-[11px] text-emerald-800 dark:text-emerald-300 leading-snug">
+              可直接喺上方預覽圖上拖曳移動文字浮水印，或用滑桿微調位置：
+            </p>
+            <div class="grid grid-cols-2 gap-x-3.5 gap-y-1.5">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-zinc-600 dark:text-zinc-300">水平位置 (X)</span>
+                  <span id="valPosX" class="font-bold tabular-nums">50%</span>
+                </div>
+                <input id="wmPosX" type="range" min="0" max="100" step="1" value="50" class="w-full accent-emerald-600">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-zinc-600 dark:text-zinc-300">垂直位置 (Y)</span>
+                  <span id="valPosY" class="font-bold tabular-nums">50%</span>
+                </div>
+                <input id="wmPosY" type="range" min="0" max="100" step="1" value="50" class="w-full accent-emerald-600">
+              </div>
+            </div>
           </div>
 
           <!-- 文字外觀拖拉桿 -->
@@ -493,12 +473,14 @@
               <input id="wmAngle" type="range" min="-60" max="60" step="5" value="-25" class="w-full accent-emerald-600">
             </div>
 
-            <div id="tileGapWrap">
+            <div id="tileGapInfo" class="flex flex-col justify-center">
               <div class="flex justify-between text-[11px] mb-1">
                 <span class="text-zinc-600 dark:text-zinc-300">鋪滿間距</span>
-                <span id="valGap" class="font-bold tabular-nums">中</span>
+                <span class="font-bold text-emerald-700 dark:text-emerald-400">疏（固定）</span>
               </div>
-              <input id="wmGap" type="range" min="1" max="3" step="0.2" value="1.8" class="w-full accent-emerald-600">
+              <div class="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                <div class="h-full w-4/5 rounded-full bg-emerald-500/70"></div>
+              </div>
             </div>
           </div>
 
@@ -658,6 +640,51 @@
         </div>
       </div>
     </section>
+
+    <!-- EXIF 私隱偵測前後對照卡（置於頁面最底） -->
+    <div id="exifCard" class="hidden rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden">
+      <button id="exifToggleBtn" type="button" class="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors text-left">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </span>
+          <span class="text-xs sm:text-sm font-bold truncate">EXIF／GPS 私隱偵測前後對照</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="exifSummaryPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">未載入</span>
+          <svg id="exifChevron" class="w-4 h-4 text-zinc-400 transition-transform rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </button>
+
+      <div id="exifBody" class="border-t border-zinc-200 dark:border-zinc-800 p-3.5 sm:p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <!-- 原圖偵測結果 -->
+          <div class="rounded-xl p-3 bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-zinc-700 dark:text-zinc-200">原圖偵測結果</span>
+              <span id="exifBeforeBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold">—</span>
+            </div>
+            <div id="exifBeforeList" class="space-y-1 text-[11px] text-zinc-600 dark:text-zinc-300"></div>
+          </div>
+
+          <!-- 輸出安全版實測驗證 -->
+          <div class="rounded-xl p-3 bg-emerald-50/60 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/30 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-emerald-800 dark:text-emerald-300">輸出安全版實測</span>
+              <span id="exifAfterBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">待驗證</span>
+            </div>
+            <div id="exifAfterList" class="space-y-1 text-[11px] text-emerald-900 dark:text-emerald-200"></div>
+          </div>
+        </div>
+        <p class="text-[10px] sm:text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
+          說明：系統直接對<strong>原圖</strong>及<strong>重新編碼後嘅輸出 JPEG 二進位檔案</strong>進行 APP1（Exif／XMP）及 APP13（IPTC）標頭掃描；所有驗證均於手機本機即時完成。
+        </p>
+      </div>
+    </div>
   </main>
 
   <!-- 即場手寫簽名視窗（Modal） -->
@@ -744,6 +771,9 @@
 
         // 文字浮水印狀態
         wmPosition: 'tile',
+        wmCustomX: 0.5,
+        wmCustomY: 0.5,
+        draggingWatermark: false,
         wmColor: '#dc2626',
 
         // Logo / 手寫簽名浮水印狀態
@@ -830,13 +860,15 @@
         batchProgressBar: document.getElementById('batchProgressBar'),
 
         // 主預覽與遮蓋工具
-        previewCard: document.getElementById('previewCard'),
+        previewStickyTop: document.getElementById('previewStickyTop'),
+        previewControlsBottom: document.getElementById('previewControlsBottom'),
         headerSafeBadge: document.getElementById('headerSafeBadge'),
         fileNameLabel: document.getElementById('fileNameLabel'),
         singleRotateBtn: document.getElementById('singleRotateBtn'),
         changeSingleBtn: document.getElementById('changeSingleBtn'),
         previewCanvas: document.getElementById('previewCanvas'),
         drawModeHint: document.getElementById('drawModeHint'),
+        wmDragHint: document.getElementById('wmDragHint'),
 
         toolBtns: Array.from(document.querySelectorAll('.tool-btn')),
         redactCountBadge: document.getElementById('redactCountBadge'),
@@ -873,15 +905,18 @@
         tplBtns: Array.from(document.querySelectorAll('.tpl-btn')),
         appendDateBtn: document.getElementById('appendDateBtn'),
         posBtns: Array.from(document.querySelectorAll('.pos-btn')),
+        customPosWrap: document.getElementById('customPosWrap'),
+        wmPosX: document.getElementById('wmPosX'),
+        wmPosY: document.getElementById('wmPosY'),
+        valPosX: document.getElementById('valPosX'),
+        valPosY: document.getElementById('valPosY'),
         wmFontSize: document.getElementById('wmFontSize'),
         wmOpacity: document.getElementById('wmOpacity'),
         wmAngle: document.getElementById('wmAngle'),
-        wmGap: document.getElementById('wmGap'),
-        tileGapWrap: document.getElementById('tileGapWrap'),
+        tileGapInfo: document.getElementById('tileGapInfo'),
         valFontSize: document.getElementById('valFontSize'),
         valOpacity: document.getElementById('valOpacity'),
         valAngle: document.getElementById('valAngle'),
-        valGap: document.getElementById('valGap'),
         wmColorPicker: document.getElementById('wmColorPicker'),
         valColorHex: document.getElementById('valColorHex'),
         colorSwatches: Array.from(document.querySelectorAll('.color-swatch')),
@@ -1734,7 +1769,7 @@
             maxLineW = Math.max(maxLineW, ctx.measureText(lines[i]).width);
           }
           const blockH = lines.length * lineHeight;
-          const gapFactor = Number(dom.wmGap.value);
+          const gapFactor = 2.6; // 固定間距為「疏」
           const stepX = Math.max(fontSize * 3, maxLineW * (0.75 + gapFactor * 0.25) + fontSize * 1.2);
           const stepY = Math.max(fontSize * 2.5, blockH * gapFactor + fontSize * 1.2);
           const diag = Math.hypot(w, h);
@@ -1747,23 +1782,8 @@
             row++;
           }
         } else {
-          const padX = Math.max(fontSize * 1.2, w * 0.06);
-          const padY = Math.max(fontSize * 1.2, h * 0.06);
-          let maxLineW = 0;
-          for (let i = 0; i < lines.length; i++) {
-            maxLineW = Math.max(maxLineW, ctx.measureText(lines[i]).width);
-          }
-          let cx = w / 2;
-          let cy = h / 2;
-          if (state.wmPosition === 'top') cy = padY + (lines.length * lineHeight) / 2;
-          else if (state.wmPosition === 'bottom') cy = h - padY - (lines.length * lineHeight) / 2;
-          else if (state.wmPosition === 'tl') {
-            cx = padX + maxLineW / 2;
-            cy = padY + (lines.length * lineHeight) / 2;
-          } else if (state.wmPosition === 'br') {
-            cx = w - padX - maxLineW / 2;
-            cy = h - padY - (lines.length * lineHeight) / 2;
-          }
+          const cx = w * state.wmCustomX;
+          const cy = h * state.wmCustomY;
           stamp(cx, cy);
         }
 
@@ -2114,7 +2134,8 @@
         dom.batchPanel.classList.toggle('hidden', state.mode !== 'batch');
 
         const showPreviewCard = (state.mode === 'single' && state.single) || state.mode === 'a4' || (state.mode === 'batch' && state.batch.items.length > 0);
-        dom.previewCard.classList.toggle('hidden', !showPreviewCard);
+        dom.previewStickyTop.classList.toggle('hidden', !showPreviewCard);
+        dom.previewControlsBottom.classList.toggle('hidden', !showPreviewCard);
         dom.exifCard.classList.toggle('hidden', !showPreviewCard);
 
         dom.singleRotateBtn.classList.toggle('hidden', state.mode === 'a4');
@@ -2175,10 +2196,12 @@
         }
 
         const drawing = state.tool !== 'pan';
+        const draggingWmMode = !drawing && state.wmPosition === 'custom';
         dom.redactOptionsWrap.classList.toggle('hidden', !drawing);
         dom.drawModeHint.classList.toggle('hidden', !drawing);
-        dom.previewCanvas.style.touchAction = drawing ? 'none' : 'pan-y';
-        dom.previewCanvas.style.cursor = drawing ? 'crosshair' : 'default';
+        dom.wmDragHint.classList.toggle('hidden', !draggingWmMode);
+        dom.previewCanvas.style.touchAction = (drawing || draggingWmMode) ? 'none' : 'pan-y';
+        dom.previewCanvas.style.cursor = drawing ? 'crosshair' : (draggingWmMode ? 'move' : 'default');
 
         for (let i = 0; i < dom.shapeBtns.length; i++) {
           const sb = dom.shapeBtns[i];
@@ -2210,17 +2233,30 @@
         dom.redactCountBadge.classList.toggle('hidden', count === 0);
       }
 
+      function syncCustomPosSliders() {
+        const px = Math.round(state.wmCustomX * 100);
+        const py = Math.round(state.wmCustomY * 100);
+        dom.wmPosX.value = String(px);
+        dom.wmPosY.value = String(py);
+        dom.valPosX.textContent = px + '%';
+        dom.valPosY.textContent = py + '%';
+      }
+
       function updatePosButtons() {
         for (let i = 0; i < dom.posBtns.length; i++) {
           const btn = dom.posBtns[i];
           const active = btn.getAttribute('data-pos') === state.wmPosition;
-          btn.className = 'pos-btn min-h-[36px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all ' + (
+          btn.className = 'pos-btn min-h-[38px] rounded-xl text-xs font-semibold border transition-all ' + (
             active
               ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
               : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700'
           );
         }
-        dom.tileGapWrap.classList.toggle('hidden', state.wmPosition !== 'tile');
+        const isTile = state.wmPosition === 'tile';
+        dom.tileGapInfo.classList.toggle('hidden', !isTile);
+        dom.customPosWrap.classList.toggle('hidden', isTile);
+        if (!isTile) syncCustomPosSliders();
+        updateToolButtons();
       }
 
       function updateLogoPosButtons() {
@@ -2832,10 +2868,34 @@
           showToast('已清除全部遮蓋筆跡');
         });
 
-        // 畫布手指／滑鼠遮蓋繪製互動
+        // 畫布手指／滑鼠遮蓋繪製與文字浮水印拖曳互動
+        function clamp01(v) {
+          return Math.max(0, Math.min(1, v));
+        }
+
+        function moveWatermarkToPointer(e) {
+          const pt = getCanvasNormPoint(dom.previewCanvas, e);
+          state.wmCustomX = clamp01(pt.x);
+          state.wmCustomY = clamp01(pt.y);
+          syncCustomPosSliders();
+          scheduleDragRedraw();
+        }
+
         dom.previewCanvas.addEventListener('pointerdown', function (e) {
-          if (state.tool === 'pan') return;
           if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+          if (state.tool === 'pan') {
+            if (state.wmPosition !== 'custom') return;
+            e.preventDefault();
+            state.draggingWatermark = true;
+            state.activePointer = e.pointerId;
+            if (dom.previewCanvas.setPointerCapture) {
+              try { dom.previewCanvas.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+            }
+            moveWatermarkToPointer(e);
+            return;
+          }
+
           e.preventDefault();
           state.activePointer = e.pointerId;
           if (dom.previewCanvas.setPointerCapture) {
@@ -2869,6 +2929,11 @@
         });
 
         dom.previewCanvas.addEventListener('pointermove', function (e) {
+          if (state.draggingWatermark && state.activePointer === e.pointerId) {
+            e.preventDefault();
+            moveWatermarkToPointer(e);
+            return;
+          }
           if (!state.draftRedaction || state.activePointer !== e.pointerId) return;
           e.preventDefault();
           const pt = getCanvasNormPoint(dom.previewCanvas, e);
@@ -2889,6 +2954,15 @@
         });
 
         function finishRedactionStroke(e) {
+          if (state.draggingWatermark && state.activePointer === e.pointerId) {
+            if (dom.previewCanvas.releasePointerCapture) {
+              try { dom.previewCanvas.releasePointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+            }
+            state.draggingWatermark = false;
+            state.activePointer = null;
+            paintPreviewFrame(false);
+            return;
+          }
           if (!state.draftRedaction || state.activePointer !== e.pointerId) return;
           if (dom.previewCanvas.releasePointerCapture) {
             try { dom.previewCanvas.releasePointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
@@ -2968,9 +3042,16 @@
           dom.valAngle.textContent = dom.wmAngle.value + '°';
           paintPreviewFrame(false);
         });
-        dom.wmGap.addEventListener('input', function () {
-          const v = Number(dom.wmGap.value);
-          dom.valGap.textContent = v < 1.5 ? '密' : v > 2.2 ? '疏' : '中';
+        dom.wmPosX.addEventListener('input', function () {
+          const v = Number(dom.wmPosX.value);
+          state.wmCustomX = v / 100;
+          dom.valPosX.textContent = v + '%';
+          paintPreviewFrame(false);
+        });
+        dom.wmPosY.addEventListener('input', function () {
+          const v = Number(dom.wmPosY.value);
+          state.wmCustomY = v / 100;
+          dom.valPosY.textContent = v + '%';
           paintPreviewFrame(false);
         });
         function setWmColor(hex) {
